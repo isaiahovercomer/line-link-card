@@ -46,7 +46,8 @@
 
   /* ---------- 頂部 ---------- */
   header.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 -16px; padding: calc(22px + env(safe-area-inset-top)) 16px 18px; background: var(--chrome); color: var(--chrome-fg); border-bottom: 3px solid var(--marigold); }
-  header.top .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  header.top .brand { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
+  header.top .brand:active { opacity: .75; }
   header.top .logo { width: 44px; height: 44px; flex: none; border-radius: 10px; }
   header.top h1 { font-family: var(--serif); font-weight: 900; font-size: 24px; letter-spacing: .06em; margin: 0; color: var(--chrome-fg); }
   header.top .help { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1.5px solid var(--gold-text); background: transparent; color: var(--gold-text); font-family: var(--serif); font-weight: 900; font-size: 18px; cursor: pointer; }
@@ -362,6 +363,23 @@ async function api(action, data = {}) {
   return j;
 }
 
+/* ================= 頂部列：圖示和標題點了回首頁 ================= */
+let LIFF_READY = false;
+const HOME_URL = () => (DEMO ? `${BASE}?demo` : `https://liff.line.me/${LIFF_ID}`);
+const topBar = (help = false) => `<header class="top"><a class="brand" href="${esc(HOME_URL())}" id="home-link" aria-label="建立網頁圖卡，回到首頁"><img class="logo" src="icons/icon.svg?v=3" alt="" width="44" height="44"><h1>建立網頁圖卡</h1></a>${help ? '<button class="help" id="help" type="button" aria-label="使用教學">?</button>' : ''}</header>`;
+/** 回首頁：平台已經開著就直接切回「新圖卡」，不重新載入 */
+function goHome() {
+  ROUTE = { view: 'tabs' }; TAB = 'new';
+  if (location.search && !DEMO) history.replaceState(null, '', BASE);
+  if (ME) render(); else publisherFlow().catch(e => toast(e.message));
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('#home-link');
+  if (!a || !(LIFF_READY || DEMO) || TOUR) return;
+  e.preventDefault();
+  goHome();
+});
+
 /* ================= 入口 ================= */
 let ME = null, CARDS = [], TAB = 'new', ROUTE = { view: 'tabs' };
 let BOOT = null;
@@ -374,6 +392,7 @@ async function main() {
     if (platform && (DEMO || getSession())) BOOT = Promise.all([api('me'), api('listCards')]);
     if (!DEMO) {
       await liff.init({ liffId: LIFF_ID });
+      LIFF_READY = true;
       if (!liff.isLoggedIn() && !getSession()) { liff.login({ redirectUri: location.href }); return; }
       if (liff.isLoggedIn() && !getSession()) { try { setSession(await api('session')); } catch (e) {} }
     }
@@ -381,7 +400,7 @@ async function main() {
     else if (PARAMS.has('share')) await forwardFlow(PARAMS.get('share'));
     else await publisherFlow();
   } catch (e) {
-    view(`<section class="solo">${ticket({ title: '無法開啟' }, `<div class="result-msg"><p>${esc(e.message)}</p><p class="muted">請關閉後從 LINE 重新開啟一次。</p></div>`)}</section>`);
+    view(`${topBar()}<section class="solo">${ticket({ title: '無法開啟' }, `<div class="result-msg"><p>${esc(e.message)}</p><p class="muted">請關閉後從 LINE 重新開啟一次。</p></div>`)}</section>`);
   }
 }
 
@@ -481,7 +500,7 @@ function installFlow() {
   const steps = isIOS()
     ? `<ol class="install-steps"><li>用 <b>Safari</b> 開啟這個頁面</li><li>點下方的「分享」按鈕 <span class="ico" aria-hidden="true">⬆︎</span></li><li>往下滑，點「<b>加入主畫面</b>」</li><li>按右上角「新增」</li></ol>`
     : `<ol class="install-steps"><li>點上面的「安裝到手機桌面」</li><li>如果沒有反應：點瀏覽器右上角「⋮」選單</li><li>選「<b>安裝應用程式</b>」或「<b>加到主畫面</b>」</li></ol>`;
-  view(`<section class="solo install">
+  view(`${topBar()}<section class="solo install">
     <img class="app-icon" src="icons/icon-192.png" alt="" width="96" height="96">
     <h1>網頁圖卡</h1>
     <p class="muted">把「LINE網頁圖卡分享建立平台」放到手機桌面，像 App 一樣一點就開。</p>
@@ -511,7 +530,7 @@ async function forwardFlow(id) {
   const { card } = await api('card', { cardId: id });
   if (!card) throw new Error('找不到這張圖卡，可能已經被刪除');
   document.title = card.title;
-  view(`<section class="solo">
+  view(`${topBar()}<section class="solo">
     ${ticket(card, `<div class="result-msg"><p>把這張圖卡轉傳給其他群組或朋友。</p><p class="muted">可以一次勾選好幾個。</p></div>`)}
     <button class="btn send" style="margin-top:18px" id="go">選擇群組或朋友</button>
     <a class="btn plain" style="margin-top:10px" href="${esc(card.url)}" target="_blank" rel="noopener">直接開啟網頁</a>
@@ -528,7 +547,7 @@ async function myDataFlow() {
   document.title = '我的個人資料';
   const d = await api('myData');
   const back = `<button class="btn plain" style="margin-top:12px" id="md-back">回到平台</button>`;
-  view(`<section class="solo">
+  view(`${topBar()}<section class="solo">
     ${ticket({ title: '我的個人資料' }, `<div class="result-msg">
       <dl class="mydata"><dt>LINE</dt><dd>${esc(d.lineName || '')}</dd></dl>
       <p class="muted" style="margin-top:10px">系統只存你建立的圖卡（標題、網址、說明、圖片）和建立者名稱，不存手機或其他個資。</p>
@@ -541,7 +560,7 @@ async function myDataFlow() {
   $('md-del').onclick = () => armThen($('md-del'), '確定刪除？已發到群組的圖卡不受影響，再按一次', async () => {
     const r = await api('deleteMyData');
     setSession(null);
-    view(`<section class="solo">${ticket({ title: '已刪除你的資料' }, `<div class="result-msg"><p>已刪除 ${r.cards} 張圖卡紀錄和登入通行證。</p><p class="muted">已經發到群組的圖卡不會消失，但「轉傳」連結會失效。</p></div>`)}</section>`);
+    view(`${topBar()}<section class="solo">${ticket({ title: '已刪除你的資料' }, `<div class="result-msg"><p>已刪除 ${r.cards} 張圖卡紀錄和登入通行證。</p><p class="muted">已經發到群組的圖卡不會消失，但「轉傳」連結會失效。</p></div>`)}</section>`);
   });
 }
 
@@ -590,7 +609,7 @@ function render() {
   if (ROUTE.view === 'edit') return renderEdit(ROUTE.id);
   const dock = TAB === 'new' ? `<div class="dock"><div class="inner"><button class="btn send" id="send">發送到 LINE 群組</button></div></div>` : '';
   view(`
-    <header class="top"><div class="brand"><img class="logo" src="icons/icon.svg?v=3" alt="網頁圖卡" width="44" height="44"><h1>建立網頁圖卡</h1></div><button class="help" id="help" type="button" aria-label="使用教學">?</button></header>
+    ${topBar(true)}
     ${DEMO ? `<p class="demo-note">預覽模式：目前使用範例資料。</p>` : ''}
     <nav class="tabs" role="tablist">
       <button role="tab" aria-selected="${TAB === 'new'}" data-tab="new">新圖卡</button>
@@ -1318,6 +1337,7 @@ function renderDetail(id) {
   const c = CARDS.find(x => x.id === id);
   if (!c) { ROUTE = { view: 'tabs' }; TAB = 'sent'; return render(); }
   view(`
+    ${topBar()}
     <div class="subbar"><button class="back" id="back">← 我的圖卡</button></div>
     ${ticket(c, fakeButtons(c))}
     <div class="facts">
@@ -1352,6 +1372,7 @@ function renderEdit(id) {
   if (!c) { ROUTE = { view: 'tabs' }; return render(); }
   EDIT = { ...blankDraft(), ...c, info: { ...(c.info || {}) }, auto: { url: normUrl(c.url) } };
   view(`
+    ${topBar()}
     <div class="subbar"><button class="back" id="back">← 取消</button><b>編輯圖卡</b></div>
     ${cardForm(EDIT)}
     <div class="dock"><div class="inner two"><button class="btn plain" id="save">儲存</button><button class="btn send" id="save-send">儲存並發送</button></div></div>`);
