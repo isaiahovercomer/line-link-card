@@ -629,7 +629,9 @@ async function publisherFlow() {
   CARDS = (!DEMO && cache && cache.cards) || [];
   LOADED = !fresh;
   restoreDraft(); render(); maybeStartTour();
-  if (!BOOT) BOOT = READY.then(() => FIRST_BOOT || api('boot'));
+  // 後端還是舊版（沒有 boot）時，改用原本的兩個請求
+  if (!BOOT) BOOT = READY.then(() => FIRST_BOOT || api('boot').catch(e => /未知的動作/.test(e.message)
+    ? Promise.all([api('me'), api('listCards')]).then(([me, l]) => ({ me, cards: l.cards })) : Promise.reject(e)));
   BOOT.then(r => {
     const switched = r.me.userId !== ME.userId || r.me.isAdmin !== ME.isAdmin;
     ME = r.me; CARDS = r.cards; LOADED = true; writeCache();
