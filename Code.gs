@@ -59,7 +59,8 @@ function doPost(e) {
       const user = req.session && req.action !== 'session' ? userFromSession(req.session) : verifyIdToken(req.idToken);
       const own = () => requireOwner(user, req.cardId);
       switch (req.action) {
-        case 'session':      out = { ok: true, ...createSession(user) }; break;
+        case 'session':      out = { ok: true, ...createSession(user), ...bootData(user) }; break;
+        case 'boot':         out = { ok: true, ...bootData(user) }; break;
         case 'logout':       deleteSession(req.session); out = { ok: true }; break;
         case 'me':           out = { ok: true, userId: user.userId, displayName: user.displayName, isAdmin: isPublisher(user.userId) }; break;
         case 'fetchMeta':    out = { ok: true, meta: fetchMeta(req.url) }; break;
@@ -115,16 +116,24 @@ function createSession(user) {
 }
 
 function userFromSession(token) {
+  const cache = CacheService.getScriptCache(), key = 'S:' + String(token).slice(0, 200);
+  const hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
   const data = sessionSheet().getDataRange().getValues();
   const now = new Date();
   for (let i = 1; i < data.length; i++) {
-    if (data[i][0] === token && data[i][3] instanceof Date && data[i][3] > now) return { userId: String(data[i][1]), displayName: String(data[i][2]) };
+    if (data[i][0] === token && data[i][3] instanceof Date && data[i][3] > now) {
+      const u = { userId: String(data[i][1]), displayName: String(data[i][2]) };
+      cache.put(key, JSON.stringify(u), Math.min(21600, Math.floor((data[i][3] - now) / 1000)));
+      return u;
+    }
   }
   throw new Error('SESSION_EXPIRED');
 }
 
 function deleteSession(token) {
   if (!token) return;
+  CacheService.getScriptCache().remove('S:' + String(token).slice(0, 200));
   withLock(() => {
     const sh = sessionSheet(), data = sh.getDataRange().getValues();
     for (let i = data.length - 1; i >= 1; i--) if (data[i][0] === token) sh.deleteRow(i + 1);
@@ -147,6 +156,11 @@ function verifyIdToken(idToken) {
   return { userId: d.sub, displayName: d.name || '' };
 }
 
+/** 平台開啟要的資料一次給：身分＋圖卡列表 */
+function bootData(user) {
+  return { me: { userId: user.userId, displayName: user.displayName, isAdmin: isPublisher(user.userId) }, cards: listCards(user) };
+}
+
 /* ---------- 工具 ---------- */
 function sheet(name) { return book().getSheetByName(name); }
 function rows(name) { const v = sheet(name).getDataRange().getValues(); v.shift(); return v; }
@@ -158,7 +172,12 @@ function withLock(fn) {
   lock.waitLock(10000);
   try { return fn(); } finally { lock.releaseLock(); }
 }
-function isPublisher(uid) { return rows(SH.PUBLISHERS).some(r => String(r[0]).trim() === uid); }
+function isPublisher(uid) {
+  const cache = CacheService.getScriptCache();
+  let ids = cache.get('PUBLISHERS');
+  if (ids === null) { ids = rows(SH.PUBLISHERS).map(r => String(r[0]).trim()).filter(Boolean).join(','); cache.put('PUBLISHERS', ids, 600); }
+  return ids.split(',').indexOf(uid) >= 0;
+}
 function creatorOf(row) { const m = /\((U[0-9a-f]+)\)\s*$/.exec(String(row[C.CREATOR] || '')); return m ? m[1] : ''; }
 function requireOwner(user, id) {
   if (isPublisher(user.userId)) return;
@@ -199,6 +218,15 @@ function absUrl(href, base) {
 
 function fetchMeta(url) {
   url = cleanUrl(url);
+  const cache = CacheService.getScriptCache(), key = 'M:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, url));
+  const hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  const meta = fetchMetaLive(url);
+  try { cache.put(key, JSON.stringify(meta), 3600); } catch (e) {}
+  return meta;
+}
+
+function fetchMetaLive(url) {
   let res;
   try {
     res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, validateHttpsCertificates: true,

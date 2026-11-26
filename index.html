@@ -19,10 +19,14 @@
 <title>LINE網頁圖卡分享建立平台</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap"></noscript>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<link rel="preconnect" href="https://static.line-scdn.net" crossorigin>
+<link rel="preconnect" href="https://api.line.me" crossorigin>
+<link rel="preconnect" href="https://access.line.me">
+<link rel="preload" as="script" href="https://static.line-scdn.net/liff/edge/2/sdk.js">
 <style>
   :root {
     color-scheme: only light;
@@ -269,6 +273,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 /* ================= 版本號與更新紀錄：每次改版都在最上面加一筆，APP_VERSION 跟著改 ================= */
 const CHANGELOG = [
+  ['1.8.0', '2026/11/26', '開啟更快：畫面先出來、登入和資料在背景載入；後端呼叫次數減少並加上快取；挑網頁圖片時預覽立刻顯示'],
   ['1.7.0', '2026/11/26', '每一頁最下面顯示版本號，點開可看更新紀錄'],
   ['1.6.0', '2026/11/17', '每一頁上方的圖示和標題，點一下回到首頁'],
   ['1.5.0', '2026/11/11', '邀請卡樣式：經典票券、淡雅、可愛插畫、科技現代，可與圖卡色調自由搭配'],
@@ -335,6 +340,7 @@ async function demoApi(action, d) {
   const find = id => demo.cards.find(c => c.id === id);
   switch (action) {
     case 'me': return { ok: true, ...demo.me };
+    case 'boot': return { ok: true, me: demo.me, cards: demo.cards };
     case 'card': return { ok: true, card: find(d.cardId) || demo.cards[0] };
     case 'listCards': return { ok: true, cards: demo.cards };
     case 'fetchMeta': {
@@ -365,6 +371,7 @@ const writeCache = () => { if (DEMO) return; try { localStorage.setItem(CACHE_KE
 
 async function api(action, data = {}) {
   if (DEMO) return demoApi(action, data);
+  if (action !== 'card' && action !== 'session' && !getSession()) await READY;
   const body = { action, ...data };
   if (action !== 'card') {
     const s = action === 'session' ? null : getSession();
@@ -375,6 +382,7 @@ async function api(action, data = {}) {
   if (!j.ok) {
     if (j.error === 'SESSION_EXPIRED') {
       setSession(null);
+      await READY;
       if (liff.isLoggedIn()) return api(action, data);
       liff.login({ redirectUri: location.href }); throw new Error('登入已過期，正在重新登入');
     }
@@ -405,20 +413,42 @@ document.addEventListener('click', e => {
 let ME = null, CARDS = [], TAB = 'new', ROUTE = { view: 'tabs' };
 let BOOT = null;
 
+/** LINE 程式庫：不擋畫面，背景載入 */
+function loadLiffSdk() {
+  if (window.liff) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
+    s.onload = res; s.onerror = () => rej(new Error('LINE 程式載入失敗，請檢查網路後重新開啟'));
+    document.head.append(s);
+  });
+}
+/** LINE 初始化與登入；第一次登入時，後端一次回傳通行證、身分和圖卡列表 */
+let READY = Promise.resolve(), FIRST_BOOT = null;
+function startAuth() {
+  if (DEMO) { LIFF_READY = true; return Promise.resolve(); }
+  return (async () => {
+    await loadLiffSdk();
+    await liff.init({ liffId: LIFF_ID });
+    LIFF_READY = true;
+    if (!liff.isLoggedIn() && !getSession()) { liff.login({ redirectUri: location.href }); await new Promise(() => {}); }
+    if (liff.isLoggedIn() && !getSession()) {
+      const r = await api('session');
+      setSession(r);
+      if (r.me) FIRST_BOOT = { me: r.me, cards: r.cards };
+    }
+  })();
+}
+
 async function main() {
   try {
     if (PARAMS.has('add')) return addFlow();          // 加到主畫面說明頁：不用登入，在手機瀏覽器開
     if (PARAMS.has('install')) return installFlow();  // 把平台本身裝到手機桌面
-    const platform = !PARAMS.has('share') && !PARAMS.has('mydata');
-    if (platform && (DEMO || getSession())) BOOT = Promise.all([api('me'), api('listCards')]);
-    if (!DEMO) {
-      await liff.init({ liffId: LIFF_ID });
-      LIFF_READY = true;
-      if (!liff.isLoggedIn() && !getSession()) { liff.login({ redirectUri: location.href }); return; }
-      if (liff.isLoggedIn() && !getSession()) { try { setSession(await api('session')); } catch (e) {} }
-    }
-    if (PARAMS.has('mydata')) await myDataFlow();
-    else if (PARAMS.has('share')) await forwardFlow(PARAMS.get('share'));
+    const shareId = PARAMS.get('share');
+    const cardP = shareId ? api('card', { cardId: shareId }) : null;  // 轉傳頁的圖卡不用登入，先開始讀
+    READY = startAuth();
+    if (PARAMS.has('mydata')) { view(loading()); await READY; await myDataFlow(); }
+    else if (shareId) await forwardFlow(shareId, cardP);
     else await publisherFlow();
   } catch (e) {
     view(`${topBar()}<section class="solo">${ticket({ title: '無法開啟' }, `<div class="result-msg"><p>${esc(e.message)}</p><p class="muted">請關閉後從 LINE 重新開啟一次。</p></div>`)}</section>`);
@@ -513,7 +543,7 @@ function addFlow() {
 let installPrompt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
 function startInstall() {
-  if (!DEMO && liff.isInClient && liff.isInClient()) { liff.openWindow({ url: `${BASE}?install=1`, external: true }); return; }
+  if (!DEMO && window.liff && liff.isInClient && liff.isInClient()) { liff.openWindow({ url: `${BASE}?install=1`, external: true }); return; }
   installFlow();
 }
 function installFlow() {
@@ -546,9 +576,9 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 
 /* ================= 轉傳圖卡給其他群組或朋友 ================= */
-async function forwardFlow(id) {
+async function forwardFlow(id, cardP) {
   view(loading());
-  const { card } = await api('card', { cardId: id });
+  const [{ card }] = await Promise.all([cardP || api('card', { cardId: id }), READY]);
   if (!card) throw new Error('找不到這張圖卡，可能已經被刪除');
   document.title = card.title;
   view(`${topBar()}<section class="solo">
@@ -592,22 +622,23 @@ let EDIT = null; // 正在編輯的圖卡
 
 async function publisherFlow() {
   const restoreDraft = () => { try { const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (saved) { draft = { ...blankDraft(), ...saved }; localStorage.removeItem(DRAFT_KEY); setTimeout(() => toast('已登入，內容都還在，按「發送到 LINE 群組」繼續'), 300); } } catch (e) {} };
-  if (!BOOT) BOOT = Promise.all([api('me'), api('listCards')]);
+  // 先用上次存下的資料（第一次就用空白）把畫面顯示出來，登入和讀資料都在背景
   const cache = readCache();
-  if (cache && cache.me && !DEMO) {
-    ME = cache.me; CARDS = cache.cards || [];
-    restoreDraft(); render(); maybeStartTour();
-    BOOT.then(([me, r]) => { const switched = me.userId !== ME.userId || me.isAdmin !== ME.isAdmin; ME = me; CARDS = r.cards; writeCache(); if (!TOUR && (switched || TAB === 'sent' && ROUTE.view === 'tabs')) render(); else updateCount(); }).catch(e => toast(e.message));
-    return;
-  }
-  view(loading());
-  const [me, r] = await BOOT;
-  ME = me; CARDS = r.cards; writeCache();
-  restoreDraft(); render();
-  if (!PARAMS.has('notour')) maybeStartTour();
+  const fresh = !(cache && cache.me) || DEMO;
+  ME = (!DEMO && cache && cache.me) || { userId: '', displayName: '', isAdmin: false };
+  CARDS = (!DEMO && cache && cache.cards) || [];
+  LOADED = !fresh;
+  restoreDraft(); render(); maybeStartTour();
+  if (!BOOT) BOOT = READY.then(() => FIRST_BOOT || api('boot'));
+  BOOT.then(r => {
+    const switched = r.me.userId !== ME.userId || r.me.isAdmin !== ME.isAdmin;
+    ME = r.me; CARDS = r.cards; LOADED = true; writeCache();
+    if (!TOUR && ROUTE.view === 'tabs' && (TAB === 'sent' || (switched && fresh === false))) render(); else updateCount();
+  }).catch(e => toast(e.message));
 }
+let LOADED = false;
 const updateCount = () => { const n = document.querySelector('[data-tab=sent] .n'); if (n) n.textContent = CARDS.length; };
-async function refreshCards() { try { CARDS = (await api('listCards')).cards; writeCache(); } catch (e) { toast(e.message); } }
+async function refreshCards() { try { CARDS = (await api('listCards')).cards; LOADED = true; writeCache(); } catch (e) { toast(e.message); } }
 
 function copyText(text, done) {
   (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(done), () => toast('無法複製，請長按文字自行複製'));
@@ -769,7 +800,8 @@ async function pickImage(d, src) {
     if (src === d.auto.image && isHttps(src)) url = src;
     else {
       busy(true);
-      status.textContent = src === 'shot' ? '正在產生網頁截圖（約 10 秒）…' : '正在處理圖片…';
+      status.textContent = src === 'shot' ? '正在產生網頁截圖（約 5 秒）…' : '';
+      if (src !== 'shot' && /^https:/.test(src)) { d.image = src; preview(d); }
       if (src === 'shot') url = (await api('screenshot', { url: normUrl(d.url) })).url;
       else {
         const r = await api('rehostImage', { src });
@@ -1295,7 +1327,7 @@ function formProblem(d) {
 }
 /** 在 LINE 外面發送到群組，要先登入 LINE；先把填好的內容存起來 */
 function needLogin(d) {
-  if (DEMO || liff.isLoggedIn()) return false;
+  if (DEMO || !LIFF_READY || liff.isLoggedIn()) return false;
   if (d) try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...d, inviteData: '' })); } catch (e) {}
   toast('發送到群組前需要登入 LINE 一次');
   setTimeout(() => liff.login({ redirectUri: location.href }), 600);
@@ -1328,6 +1360,7 @@ async function createAndSend() {
 let QUERY = '';
 function renderSent() {
   const panel = $('panel');
+  if (!CARDS.length && !LOADED) { panel.innerHTML = loading(); return; }
   if (!CARDS.length) {
     panel.innerHTML = `<div class="empty"><p>還沒有建立過圖卡。</p><button class="btn send" id="go-new">建立第一張圖卡</button></div>`;
     $('go-new').onclick = () => { TAB = 'new'; render(); };
@@ -1550,6 +1583,7 @@ function endTour() {
 /* ================= 發送到群組 ================= */
 async function share(c) {
   if (DEMO) { console.log(JSON.stringify(buildFlex(c))); toast('預覽模式：正式版會在這裡跳出群組選單'); return false; }
+  await READY;
   if (!liff.isLoggedIn()) { toast('發送到群組前需要登入 LINE 一次'); setTimeout(() => liff.login({ redirectUri: location.href }), 600); return false; }
   if (!liff.isApiAvailable('shareTargetPicker')) { toast('無法開啟群組選單，請確認 LIFF 已開啟 Share target picker'); return false; }
   try {
