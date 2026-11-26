@@ -205,6 +205,12 @@
   .mydata-list li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--rule); font-size: 14px; }
   .mydata-list time { color: var(--ink-2); white-space: nowrap; }
 
+  .app-version { margin: 28px auto 0; text-align: center; font-size: 12px; color: var(--ink-2); }
+  .app-version summary { display: inline-block; cursor: pointer; padding: 6px 10px; list-style: none; opacity: .8; }
+  .app-version summary::-webkit-details-marker { display: none; }
+  .app-version ul { list-style: none; text-align: left; margin: 6px 0 0; padding: 12px 16px; background: var(--paper); border-radius: 12px; line-height: 1.6; }
+  .app-version li + li { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
+  .app-version time { color: var(--ink-2); margin-left: 4px; }
   .loading { text-align: center; color: var(--ink-2); padding: 80px 0; }
   .loading .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--marigold); margin: 0 4px; animation: blink 1s infinite; }
   .loading .dot:nth-child(2) { animation-delay: .15s; } .loading .dot:nth-child(3) { animation-delay: .3s; }
@@ -261,7 +267,22 @@ const DEMO = LIFF_ID.startsWith('請填') || PARAMS.has('demo');
 const $app = document.getElementById('app');
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-const view = html => { $app.innerHTML = html; window.scrollTo(0, 0); };
+/* ================= 版本號與更新紀錄：每次改版都在最上面加一筆，APP_VERSION 跟著改 ================= */
+const CHANGELOG = [
+  ['1.7.0', '2026/11/26', '每一頁最下面顯示版本號，點開可看更新紀錄'],
+  ['1.6.0', '2026/11/17', '每一頁上方的圖示和標題，點一下回到首頁'],
+  ['1.5.0', '2026/11/11', '邀請卡樣式：經典票券、淡雅、可愛插畫、科技現代，可與圖卡色調自由搭配'],
+  ['1.4.0', '2026/11/11', '活動資訊（主題、時間、地點、費用、對象、聯絡人）顯示在圖卡上，可一鍵產生邀請卡'],
+  ['1.3.0', '2026/11/10', '平台換上淡霧藍配色'],
+  ['1.2.1', '2026/11/10', '修正使用教學的文字有時顯示不出來'],
+  ['1.2.0', '2026/11/10', '網頁沒有預覽圖時，自動用網頁裡的圖片或網頁截圖'],
+  ['1.1.0', '2026/11/10', '圖卡兩個按鈕統一版面；新的平台圖示'],
+  ['1.0.0', '2026/11/10', '正式上線'],
+];
+const APP_VERSION = CHANGELOG[0][0];
+const versionFooter = () => `<details class="app-version"><summary>網頁圖卡 v${APP_VERSION}（${CHANGELOG[0][1]}）</summary>
+  <ul>${CHANGELOG.map(([v, d, t]) => `<li><b>v${v}</b> <time>${d}</time><br>${esc(t)}</li>`).join('')}</ul></details>`;
+const view = html => { $app.innerHTML = html + versionFooter(); window.scrollTo(0, 0); };
 const loading = () => `<div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
 const isHttps = u => /^https:\/\/\S+$/.test(u || '');
 const BASE = location.origin + location.pathname;
