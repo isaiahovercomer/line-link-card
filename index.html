@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>網站已搬到新網址</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://line-link-card.pages.dev/">
+<script>
+(function () {
+  var NEW = 'https://line-link-card.pages.dev', PREFIX = '/line-link-card';
+  var p = location.pathname;
+  if (PREFIX && p.indexOf(PREFIX) === 0) p = p.slice(PREFIX.length);
+  if (p.charAt(0) !== '/') p = '/' + p;
+  location.replace(NEW + p + location.search + location.hash);
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://line-link-card.pages.dev/"></noscript>
+</head>
+<body style="font-family:system-ui,sans-serif;padding:2rem;line-height:1.7">
+<p>網站已搬到新網址，正在帶你過去…</p>
+<p><a href="https://line-link-card.pages.dev/">https://line-link-card.pages.dev/</a></p>
+</body>
+</html>
