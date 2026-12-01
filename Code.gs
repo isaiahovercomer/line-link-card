@@ -51,13 +51,13 @@ function doGet() {
 function doPost(e) {
   let out;
   try {
+    const reqAt = Date.now();
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (req.action === 'card') {
       const c = getCard(req.cardId);
       out = { ok: true, card: c ? publicCard(c) : null };
     } else {
-      const user = req.session && req.action !== 'session' ? userFromSession(req.session) : verifyIdToken(req.idToken);
-      const own = () => requireOwner(user, req.cardId);
+      const user = req.session && req.action !== 'session' ? userFromSession(req.session, reqAt) : verifyIdToken(req.idToken, reqAt);
       switch (req.action) {
         case 'session':      out = { ok: true, ...createSession(user), ...bootData(user) }; break;
         case 'boot':         out = { ok: true, ...bootData(user) }; break;
@@ -68,8 +68,8 @@ function doPost(e) {
         case 'screenshot':   out = { ok: true, url: pageShot(user, req.url) }; break;
         case 'rehostImage':  out = { ok: true, ...rehostImage(user, req.src) }; break;
         case 'createCard':   out = { ok: true, card: createCard(user, req.card || {}) }; break;
-        case 'updateCard':   own(); out = { ok: true, card: updateCard(req.cardId, req.card || {}) }; break;
-        case 'markSent':     own(); out = { ok: true, card: markSent(req.cardId) }; break;
+        case 'updateCard':   out = { ok: true, card: updateCard(user, req.cardId, req.card || {}) }; break;
+        case 'markSent':     out = { ok: true, card: markSent(user, req.cardId) }; break;
         case 'listCards':    out = { ok: true, cards: listCards(user) }; break;
         case 'deleteCards':  out = { ok: true, removed: deleteCards(user, req.cardIds || []) }; break;
         case 'myData':       out = { ok: true, ...myData(user) }; break;
@@ -90,6 +90,28 @@ function json(o) {
 /* ---------- 平台通行證：登入一次，60 天內不用再登入 ---------- */
 const SESSION_SHEET = '登入';
 const SESSION_DAYS = 60;
+const DELETED_PROP_PREFIX = 'DELETED_AT:';
+const OWNER_PREFIX = 'owner:';
+
+function deletedAtKey(userId) {
+  return DELETED_PROP_PREFIX + String(userId || '');
+}
+
+function getDeletedAt(userId) {
+  if (!userId) return 0;
+  const raw = PropertiesService.getScriptProperties().getProperty(deletedAtKey(userId));
+  const ts = Number(raw);
+  return Number.isFinite(ts) && ts > 0 ? ts : 0;
+}
+
+function recordDeletedAt(userId, nowMs) {
+  const props = PropertiesService.getScriptProperties();
+  const key = deletedAtKey(userId);
+  const prev = Number(props.getProperty(key)) || 0;
+  const ts = Math.max(nowMs || Date.now(), prev + 1);
+  props.setProperty(key, String(ts));
+  return ts;
+}
 
 function sessionSheet() {
   const ss = book();
@@ -103,10 +125,63 @@ function sessionSheet() {
   return sh;
 }
 
+function findActiveSessionRow(token, userId, now) {
+  if (!token) return null;
+  const data = sessionSheet().getDataRange().getValues();
+  const checkNow = now || new Date();
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]) !== String(token)) continue;
+    if (userId && String(data[i][1]) !== String(userId)) continue;
+    if (!(data[i][3] instanceof Date) || data[i][3] <= checkNow) continue;
+    return {
+      userId: String(data[i][1]),
+      displayName: String(data[i][2]),
+      expiresAt: data[i][3].getTime(),
+      createdAt: data[i][4] instanceof Date ? data[i][4].getTime() : 0,
+    };
+  }
+  return null;
+}
+
+/** 檢查此請求是否已被較晚發生的 deleteMyData 墓碑作廢 */
+function assertNotDeleted(user) {
+  if (!user || !user.userId) throw new Error('缺少登入資訊，請在 LINE 中重新開啟');
+  const deletedAt = getDeletedAt(user.userId);
+  if (!deletedAt) return;
+  if (!user.reqAt || user.reqAt <= deletedAt) throw new Error('帳號資料已刪除，此操作已取消');
+  if (user.authType === 'session' || user.sessionToken) {
+    if (!user.sessionCreatedAt || user.sessionCreatedAt <= deletedAt) throw new Error('帳號資料已刪除，請重新登入');
+  } else {
+    if (!user.tokenIssuedAt || user.tokenIssuedAt <= deletedAt) throw new Error('帳號資料已刪除，請重新登入');
+  }
+}
+
+/** 在 LockService 內重新確認刪除墓碑與登入通行證仍然有效 */
+function assertAuthActive(user) {
+  assertNotDeleted(user);
+  if (user.authType === 'session' || user.sessionToken) {
+    const row = findActiveSessionRow(user.sessionToken, user.userId, new Date());
+    const deletedAt = getDeletedAt(user.userId);
+    if (!row) {
+      if (deletedAt && (!user.sessionCreatedAt || user.sessionCreatedAt <= deletedAt)) {
+        throw new Error('帳號資料已刪除，請重新登入');
+      }
+      throw new Error('SESSION_EXPIRED');
+    }
+    if (deletedAt && (!row.createdAt || row.createdAt <= deletedAt)) {
+      throw new Error('帳號資料已刪除，請重新登入');
+    }
+  }
+}
+
 function createSession(user) {
   const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
-  const now = new Date(), exp = new Date(now.getTime() + SESSION_DAYS * 864e5);
+  let exp;
   withLock(() => {
+    assertAuthActive(user);
+    const deletedAt = getDeletedAt(user.userId);
+    const now = new Date(Math.max(Date.now(), deletedAt ? deletedAt + 1 : 0));
+    exp = new Date(now.getTime() + SESSION_DAYS * 864e5);
     const sh = sessionSheet();
     const data = sh.getDataRange().getValues();
     for (let i = data.length - 1; i >= 1; i--) if (data[i][3] instanceof Date && data[i][3] < now) sh.deleteRow(i + 1);
@@ -115,16 +190,20 @@ function createSession(user) {
   return { token, expires: exp.getTime() };
 }
 
-function userFromSession(token) {
-  const data = sessionSheet().getDataRange().getValues();
+function userFromSession(token, reqAt) {
   const now = new Date();
-  for (let i = 1; i < data.length; i++) {
-    if (data[i][0] === token && data[i][3] instanceof Date && data[i][3] > now) {
-      const u = { userId: String(data[i][1]), displayName: String(data[i][2]) };
-      return u;
-    }
-  }
-  throw new Error('SESSION_EXPIRED');
+  const row = findActiveSessionRow(token, '', now);
+  if (!row) throw new Error('SESSION_EXPIRED');
+  const user = {
+    userId: row.userId,
+    displayName: row.displayName,
+    authType: 'session',
+    sessionToken: String(token),
+    sessionCreatedAt: row.createdAt,
+    reqAt: reqAt || now.getTime(),
+  };
+  assertNotDeleted(user);
+  return user;
 }
 
 function deleteSession(token) {
@@ -137,7 +216,7 @@ function deleteSession(token) {
 }
 
 /** 向 LINE 驗證 ID token，防止有人偽造身分 */
-function verifyIdToken(idToken) {
+function verifyIdToken(idToken, reqAt) {
   if (!idToken) throw new Error('缺少登入資訊，請在 LINE 中重新開啟');
   const res = UrlFetchApp.fetch('https://api.line.me/oauth2/v2.1/verify', {
     method: 'post',
@@ -149,7 +228,16 @@ function verifyIdToken(idToken) {
     const m = d.error_description || '驗證失敗';
     throw new Error(/expired/i.test(m) ? 'TOKEN_EXPIRED' : 'LINE 身分驗證失敗：' + m);
   }
-  return { userId: d.sub, displayName: d.name || '' };
+  const iat = Number(d.iat);
+  const user = {
+    userId: d.sub,
+    displayName: d.name || '',
+    authType: 'idToken',
+    tokenIssuedAt: Number.isFinite(iat) && iat > 0 ? iat * 1000 : 0,
+    reqAt: reqAt || Date.now(),
+  };
+  assertNotDeleted(user);
+  return user;
 }
 
 /** 平台開啟要的資料一次給：身分＋圖卡列表 */
@@ -175,9 +263,12 @@ function isPublisher(uid) {
   return ids.split(',').indexOf(uid) >= 0;
 }
 function creatorOf(row) { const m = /\((U[0-9a-f]+)\)\s*$/.exec(String(row[C.CREATOR] || '')); return m ? m[1] : ''; }
-function requireOwner(user, id) {
+function requireOwnerRow(user, row) {
   if (isPublisher(user.userId)) return;
-  if (creatorOf(findCardRow(id).row) !== user.userId) throw new Error('只有圖卡建立者可以管理這張圖卡');
+  if (creatorOf(row) !== user.userId) throw new Error('只有圖卡建立者可以管理這張圖卡');
+}
+function requireOwner(user, id) {
+  requireOwnerRow(user, findCardRow(id).row);
 }
 
 /* ---------- 讀取網頁資訊（標題、說明、預覽圖、網站圖示） ---------- */
@@ -276,16 +367,26 @@ function fetchMetaLive(url) {
 
 /* ---------- 網頁截圖與轉存圖片（存到雲端硬碟，LINE 圖卡才讀得到） ---------- */
 function saveImage(user, blob, prefix) {
+  assertNotDeleted(user);
   const ext = /png/.test(blob.getContentType()) ? '.png' : '.jpg';
   blob.setName(prefix + '-' + fmt(new Date(), 'yyyyMMdd-HHmmss') + ext);
   const file = imageFolder().createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  file.setDescription('owner:' + user.userId);
-  return 'https://lh3.googleusercontent.com/d/' + file.getId();
+  try {
+    return withLock(() => {
+      assertAuthActive(user);
+      file.setDescription(OWNER_PREFIX + user.userId);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      return 'https://lh3.googleusercontent.com/d/' + file.getId();
+    });
+  } catch (err) {
+    try { file.setTrashed(true); } catch (e) {}
+    throw err;
+  }
 }
 
 /** 產生網頁截圖（1200×628，剛好是圖卡比例） */
 function pageShot(user, url) {
+  assertNotDeleted(user);
   url = cleanUrl(url);
   let res;
   try {
@@ -298,6 +399,7 @@ function pageShot(user, url) {
 
 /** 轉存網頁裡的圖片；JPEG／PNG 直接存，其他格式回傳給瀏覽器轉檔 */
 function rehostImage(user, src) {
+  assertNotDeleted(user);
   src = String(src || '').trim();
   if (!/^https?:\/\/\S+$/i.test(src)) throw new Error('圖片網址不對');
   let res;
@@ -308,6 +410,7 @@ function rehostImage(user, src) {
   const blob = res.getBlob();
   if (blob.getBytes().length > 5000000) throw new Error('圖片太大，請換一張');
   if (/^image\/(png|jpe?g)/.test(type)) return { url: saveImage(user, blob, 'page') };
+  withLock(() => assertAuthActive(user));
   return { data: Utilities.base64Encode(blob.getBytes()), mime: type.split(';')[0] };
 }
 
@@ -318,6 +421,7 @@ function imageFolder() {
 }
 
 function uploadImage(user, data, mime) {
+  assertNotDeleted(user);
   mime = /^image\/(jpeg|png)$/.test(mime) ? mime : 'image/jpeg';
   const b64 = String(data || '').replace(/^data:[^,]+,/, '');
   if (!b64) throw new Error('沒有收到圖片');
@@ -402,28 +506,36 @@ function createCard(user, input) {
   row[C.BUTTON] = c.button; row[C.INSTALL] = c.install; row[C.THEME] = c.theme; row[C.ICON] = c.icon;
   row[C.CREATOR] = user.displayName + ' (' + user.userId + ')'; row[C.CREATED] = new Date(); row[C.SENT] = 0; row[C.LAST] = '';
   row[C.EXTERNAL] = c.external; row[C.INFO] = c.info;
-  withLock(() => { ensureInfoHeader(); sheet(SH.CARDS).appendRow(row.map(sheetText)); });
-  return getCard(id);
+  return withLock(() => {
+    assertAuthActive(user);
+    ensureInfoHeader();
+    sheet(SH.CARDS).appendRow(row.map(sheetText));
+    return getCard(id);
+  });
 }
 
-function updateCard(id, input) {
+function updateCard(user, id, input) {
   const c = cleanCard(input);
-  withLock(() => {
-    const { index } = findCardRow(id);
+  return withLock(() => {
+    assertAuthActive(user);
+    const { index, row } = findCardRow(id);
+    requireOwnerRow(user, row);
     const sh = sheet(SH.CARDS);
     sh.getRange(index, C.TITLE + 1, 1, 8).setValues([[c.title, c.url, c.desc, c.image, c.button, c.install, c.theme, c.icon].map(sheetText)]);
     sh.getRange(index, C.EXTERNAL + 1, 1, 2).setValues([[c.external, c.info].map(sheetText)]);
     ensureInfoHeader();
+    return getCard(id);
   });
-  return getCard(id);
 }
 
-function markSent(id) {
-  withLock(() => {
+function markSent(user, id) {
+  return withLock(() => {
+    assertAuthActive(user);
     const { index, row } = findCardRow(id);
+    requireOwnerRow(user, row);
     sheet(SH.CARDS).getRange(index, C.SENT + 1, 1, 2).setValues([[(Number(row[C.SENT]) || 0) + 1, new Date()]]);
+    return getCard(id);
   });
-  return getCard(id);
 }
 
 /** 自己建立的圖卡；管理員看得到全部。新的在前面 */
@@ -437,8 +549,9 @@ function listCards(user) {
 
 function deleteCards(user, ids) {
   const want = new Set(ids.map(String));
-  const admin = isPublisher(user.userId);
   return withLock(() => {
+    assertAuthActive(user);
+    const admin = isPublisher(user.userId);
     const sh = sheet(SH.CARDS), data = sh.getDataRange().getValues();
     let n = 0;
     for (let i = data.length - 1; i >= 1; i--) {
@@ -456,25 +569,97 @@ function myData(user) {
   return { found: mine.length > 0, lineName: user.displayName, cards: mine.map(c => ({ title: c.title, time: c.created })) };
 }
 
-/** 刪除自己建立的圖卡紀錄與登入通行證 */
+/** 刪除自己建立的圖卡紀錄、圖片與登入通行證，並寫入刪除墓碑防止並行請求或舊通行證繼續操作 */
 function deleteMyData(user) {
   return withLock(() => {
+    assertAuthActive(user);
+    recordDeletedAt(user.userId, Date.now());
     const del = (name, test) => {
       const sh = sheet(name), data = sh.getDataRange().getValues();
       let n = 0;
       for (let i = data.length - 1; i >= 1; i--) if (test(data[i])) { sh.deleteRow(i + 1); n++; }
       return n;
     };
-    const cards = del(SH.CARDS, r => creatorOf(r) === user.userId);
     const sessions = sessionSheet().getDataRange().getValues();
-    sessions.forEach(r => { if (String(r[1]) === user.userId) CacheService.getScriptCache().remove('S:' + String(r[0]).slice(0, 200)); });
+    sessions.forEach((r, idx) => { if (idx >= 1 && String(r[1]) === user.userId) CacheService.getScriptCache().remove('S:' + String(r[0]).slice(0, 200)); });
     del(SESSION_SHEET, r => String(r[1]) === user.userId);
+    const cards = del(SH.CARDS, r => creatorOf(r) === user.userId);
     let images = 0;
     const files = imageFolder().getFiles();
     while (files.hasNext()) {
       const file = files.next();
-      if (file.getDescription() === 'owner:' + user.userId) { file.setTrashed(true); images++; }
+      if (typeof file.isTrashed === 'function' && file.isTrashed()) continue;
+      if (file.getDescription() === OWNER_PREFIX + user.userId) { file.setTrashed(true); images++; }
     }
     return { cards, images };
   });
+}
+
+/* ---------- 管理員維護工具（僅於 Apps Script 編輯器手動執行） ---------- */
+function extractDriveFileId(url) {
+  const m = /^https:\/\/lh3\.googleusercontent\.com\/d\/([^/?#]+)/i.exec(String(url || '').trim());
+  return m ? m[1] : '';
+}
+
+function isOwnedDescription(desc) {
+  const s = String(desc || '');
+  return s.startsWith(OWNER_PREFIX) && /^U[0-9a-f]+$/i.test(s.slice(OWNER_PREFIX.length));
+}
+
+/** 盤點缺少可靠歸屬（owner:<LINE userId>）的舊版圖片：僅列出清單與紀錄，不會自動刪除或修改檔案 */
+function listUnownedImages() {
+  const refsByFileId = {};
+  rows(SH.CARDS).forEach(r => {
+    const fileId = extractDriveFileId(r[C.IMAGE]);
+    if (!fileId) return;
+    if (!refsByFileId[fileId]) refsByFileId[fileId] = [];
+    refsByFileId[fileId].push({
+      cardId: String(r[C.ID] || ''),
+      title: String(r[C.TITLE] || ''),
+      creatorId: creatorOf(r),
+    });
+  });
+
+  const items = [];
+  let total = 0;
+  let ownedCount = 0;
+  const files = imageFolder().getFiles();
+  while (files.hasNext()) {
+    const file = files.next();
+    if (typeof file.isTrashed === 'function' && file.isTrashed()) continue;
+    total++;
+    const desc = String(file.getDescription() || '');
+    if (isOwnedDescription(desc)) {
+      ownedCount++;
+      continue;
+    }
+    const id = file.getId();
+    const createdDate = typeof file.getDateCreated === 'function' ? file.getDateCreated() : null;
+    items.push({
+      id,
+      name: typeof file.getName === 'function' ? String(file.getName() || '') : '',
+      url: 'https://lh3.googleusercontent.com/d/' + id,
+      description: desc,
+      created: createdDate instanceof Date ? fmt(createdDate, 'yyyy/MM/dd HH:mm') : '',
+      size: typeof file.getSize === 'function' ? Number(file.getSize()) || 0 : 0,
+      referencedBy: refsByFileId[id] || [],
+    });
+  }
+
+  const report = {
+    total,
+    ownedCount,
+    unownedCount: items.length,
+    items,
+  };
+  if (typeof Logger !== 'undefined' && Logger && typeof Logger.log === 'function') {
+    Logger.log('舊圖片盤點完成（僅列清單，未刪除任何檔案）：共 ' + total + ' 張，已標記歸屬 ' + ownedCount + ' 張，缺少歸屬 ' + items.length + ' 張');
+    items.forEach(item => {
+      const refs = item.referencedBy.length
+        ? '；目前被圖卡引用：' + item.referencedBy.map(c => c.cardId + (c.creatorId ? '(' + c.creatorId + ')' : '')).join(', ')
+        : '；目前未被任何圖卡引用';
+      Logger.log('- [' + item.id + '] ' + item.name + ' | 建立：' + (item.created || '未知') + ' | 說明：' + (item.description || '（無）') + refs);
+    });
+  }
+  return report;
 }
