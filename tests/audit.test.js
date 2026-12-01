@@ -1,0 +1,13 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync('Code.gs', 'utf8');
+const ctx = vm.createContext({});
+vm.runInContext(source, ctx);
+for (const value of ['=1+1', '+1', '-1', '@SUM(A1)']) assert.equal(ctx.sheetText(value), "'" + value);
+assert.equal(ctx.sheetText('normal'), 'normal');
+const html = fs.readFileSync('index.html', 'utf8');
+assert.match(html, /normUrl\(d\.url\) !== url/);
+assert.match(html, /d\.imagePending/);
+assert.match(html, /轉傳.*最新/);
+console.log('audit regression checks: 8 passed');

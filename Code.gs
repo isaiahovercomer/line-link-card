@@ -110,21 +110,17 @@ function createSession(user) {
     const sh = sessionSheet();
     const data = sh.getDataRange().getValues();
     for (let i = data.length - 1; i >= 1; i--) if (data[i][3] instanceof Date && data[i][3] < now) sh.deleteRow(i + 1);
-    sh.appendRow([token, user.userId, user.displayName, exp, now]);
+    sh.appendRow([token, sheetText(user.userId), sheetText(user.displayName), exp, now]);
   });
   return { token, expires: exp.getTime() };
 }
 
 function userFromSession(token) {
-  const cache = CacheService.getScriptCache(), key = 'S:' + String(token).slice(0, 200);
-  const hit = cache.get(key);
-  if (hit) return JSON.parse(hit);
   const data = sessionSheet().getDataRange().getValues();
   const now = new Date();
   for (let i = 1; i < data.length; i++) {
     if (data[i][0] === token && data[i][3] instanceof Date && data[i][3] > now) {
       const u = { userId: String(data[i][1]), displayName: String(data[i][2]) };
-      cache.put(key, JSON.stringify(u), Math.min(21600, Math.floor((data[i][3] - now) / 1000)));
       return u;
     }
   }
@@ -284,7 +280,7 @@ function saveImage(user, blob, prefix) {
   blob.setName(prefix + '-' + fmt(new Date(), 'yyyyMMdd-HHmmss') + ext);
   const file = imageFolder().createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  file.setDescription('建立者：' + user.displayName);
+  file.setDescription('owner:' + user.userId);
   return 'https://lh3.googleusercontent.com/d/' + file.getId();
 }
 
@@ -326,11 +322,7 @@ function uploadImage(user, data, mime) {
   const b64 = String(data || '').replace(/^data:[^,]+,/, '');
   if (!b64) throw new Error('沒有收到圖片');
   if (b64.length > 7000000) throw new Error('圖片太大，請換一張小一點的');
-  const name = 'card-' + fmt(new Date(), 'yyyyMMdd-HHmmss') + (mime === 'image/png' ? '.png' : '.jpg');
-  const file = imageFolder().createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, name));
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); // LINE 圖卡要能公開讀取
-  file.setDescription('上傳者：' + user.displayName);
-  return 'https://lh3.googleusercontent.com/d/' + file.getId();
+  return saveImage(user, Utilities.newBlob(Utilities.base64Decode(b64), mime), 'card');
 }
 
 /* ---------- 圖卡 ---------- */
@@ -357,6 +349,11 @@ function rowToCard(r) {
 }
 /** 給轉傳頁用：不帶建立者 */
 function publicCard(c) { const o = Object.assign({}, c); delete o.creator; return o; }
+
+// 保持外部文字為純文字，避免試算表解讀成公式。
+function sheetText(value) {
+  return typeof value === 'string' && /^[=+@-]/.test(value) ? "'" + value : value;
+}
 
 function cleanCard(c) {
   const httpsOrEmpty = v => { v = String(v || '').trim(); return /^https:\/\/\S+$/i.test(v) ? v.slice(0, 1500) : ''; };
@@ -405,7 +402,7 @@ function createCard(user, input) {
   row[C.BUTTON] = c.button; row[C.INSTALL] = c.install; row[C.THEME] = c.theme; row[C.ICON] = c.icon;
   row[C.CREATOR] = user.displayName + ' (' + user.userId + ')'; row[C.CREATED] = new Date(); row[C.SENT] = 0; row[C.LAST] = '';
   row[C.EXTERNAL] = c.external; row[C.INFO] = c.info;
-  withLock(() => { ensureInfoHeader(); sheet(SH.CARDS).appendRow(row); });
+  withLock(() => { ensureInfoHeader(); sheet(SH.CARDS).appendRow(row.map(sheetText)); });
   return getCard(id);
 }
 
@@ -414,8 +411,8 @@ function updateCard(id, input) {
   withLock(() => {
     const { index } = findCardRow(id);
     const sh = sheet(SH.CARDS);
-    sh.getRange(index, C.TITLE + 1, 1, 8).setValues([[c.title, c.url, c.desc, c.image, c.button, c.install, c.theme, c.icon]]);
-    sh.getRange(index, C.EXTERNAL + 1, 1, 2).setValues([[c.external, c.info]]);
+    sh.getRange(index, C.TITLE + 1, 1, 8).setValues([[c.title, c.url, c.desc, c.image, c.button, c.install, c.theme, c.icon].map(sheetText)]);
+    sh.getRange(index, C.EXTERNAL + 1, 1, 2).setValues([[c.external, c.info].map(sheetText)]);
     ensureInfoHeader();
   });
   return getCard(id);
@@ -469,7 +466,15 @@ function deleteMyData(user) {
       return n;
     };
     const cards = del(SH.CARDS, r => creatorOf(r) === user.userId);
-    sessionSheet(); del(SESSION_SHEET, r => String(r[1]) === user.userId);
-    return { cards };
+    const sessions = sessionSheet().getDataRange().getValues();
+    sessions.forEach(r => { if (String(r[1]) === user.userId) CacheService.getScriptCache().remove('S:' + String(r[0]).slice(0, 200)); });
+    del(SESSION_SHEET, r => String(r[1]) === user.userId);
+    let images = 0;
+    const files = imageFolder().getFiles();
+    while (files.hasNext()) {
+      const file = files.next();
+      if (file.getDescription() === 'owner:' + user.userId) { file.setTrashed(true); images++; }
+    }
+    return { cards, images };
   });
 }
