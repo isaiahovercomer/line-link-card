@@ -273,6 +273,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 /* ================= 版本號與更新紀錄：每次改版都在最上面加一筆，APP_VERSION 跟著改 ================= */
 const CHANGELOG = [
+  ['1.8.1', '2026/12/01', '修正圖卡資料、圖片處理與轉傳提示'],
   ['1.8.0', '2026/11/26', '開啟更快：畫面先出來、登入和資料在背景載入；後端呼叫次數減少並加上快取；挑網頁圖片時預覽立刻顯示'],
   ['1.7.0', '2026/11/26', '每一頁最下面顯示版本號，點開可看更新紀錄'],
   ['1.6.0', '2026/11/17', '每一頁上方的圖示和標題，點一下回到首頁'],
@@ -601,17 +602,17 @@ async function myDataFlow() {
   view(`${topBar()}<section class="solo">
     ${ticket({ title: '我的個人資料' }, `<div class="result-msg">
       <dl class="mydata"><dt>LINE</dt><dd>${esc(d.lineName || '')}</dd></dl>
-      <p class="muted" style="margin-top:10px">系統只存你建立的圖卡（標題、網址、說明、圖片）和建立者名稱，不存手機或其他個資。</p>
+      <p class="muted" style="margin-top:10px">系統儲存你建立的圖卡、圖片、LINE 身分及登入通行證；活動資訊可能包含你填入的聯絡資料。</p>
       ${d.cards.length ? `<p style="margin-top:12px"><b>你建立的圖卡（${d.cards.length}）</b></p><ul class="mydata-list">${d.cards.map(c => `<li><span>${esc(c.title)}</span><time>${esc(c.time)}</time></li>`).join('')}</ul>` : '<p class="muted" style="margin-top:12px">你還沒有建立過圖卡。</p>'}
     </div>`)}
     <button class="btn cancel" style="margin-top:18px" id="md-del">刪除我的所有資料</button>
     ${back}
   </section>`);
   $('md-back').onclick = () => { history.replaceState(null, '', BASE); publisherFlow(); };
-  $('md-del').onclick = () => armThen($('md-del'), '確定刪除？已發到群組的圖卡不受影響，再按一次', async () => {
+  $('md-del').onclick = () => armThen($('md-del'), '確定刪除？已分享圖卡的圖片與轉傳可能失效，再按一次', async () => {
     const r = await api('deleteMyData');
     setSession(null);
-    view(`${topBar()}<section class="solo">${ticket({ title: '已刪除你的資料' }, `<div class="result-msg"><p>已刪除 ${r.cards} 張圖卡紀錄和登入通行證。</p><p class="muted">已經發到群組的圖卡不會消失，但「轉傳」連結會失效。</p></div>`)}</section>`);
+    view(`${topBar()}<section class="solo">${ticket({ title: '已刪除你的資料' }, `<div class="result-msg"><p>已刪除 ${r.cards} 張圖卡紀錄、${r.images} 張可辨識的圖片和登入通行證。舊版上傳的圖片無法自動辨識，請聯絡管理員處理。</p><p class="muted">已分享圖卡的圖片與「轉傳」連結可能失效。</p></div>`)}</section>`);
   });
 }
 
@@ -747,7 +748,7 @@ async function loadMeta(d, force) {
   $('fetch-meta').disabled = true;
   try {
     const { meta } = await api('fetchMeta', { url });
-    if (seq !== metaSeq) return;
+    if (seq !== metaSeq || normUrl(d.url) !== url) return;
     const a = d.auto;
     const fill = (k, v) => { if (v && (!d[k] || d[k] === a[k])) d[k] = v; a[k] = v; };
     fill('title', meta.title); fill('desc', meta.desc);
@@ -797,6 +798,8 @@ async function pickImage(d, src) {
   inviteOff(d);
   d.picked = src; renderCands(d);
   const busy = on => document.querySelectorAll('#img-cands button').forEach(b => b.disabled = on);
+  d.imagePending = (d.imagePending || 0) + 1;
+  imageBusy(d);
   try {
     let url;
     if (src === d.auto.image && isHttps(src)) url = src;
@@ -818,6 +821,7 @@ async function pickImage(d, src) {
     d.picked = ''; status.textContent = '';
     toast(e.message);
   } finally {
+    d.imagePending--; imageBusy(d);
     if (seq === pickSeq) { busy(false); renderCands(d); syncImage(d); preview(d); }
   }
 }
@@ -873,11 +877,18 @@ function bindCardForm(d) {
   preview(d);
 }
 
+function imageBusy(d) {
+  document.querySelectorAll('#send, #save, #save-send').forEach(b => { b.disabled = !!d.imagePending || !!d.submitting; });
+  const status = $('img-status');
+  if (status && d.imagePending) status.textContent = '圖片處理中，請稍等…';
+}
+
 async function uploadPicked(input, d) {
   const file = input.files && input.files[0];
   input.value = '';
   if (!file) return;
   const status = $('img-status');
+  d.imagePending = (d.imagePending || 0) + 1; imageBusy(d);
   status.textContent = '上傳中…';
   try {
     const dataUrl = await shrinkImage(file, 1200, 0.85);
@@ -888,6 +899,7 @@ async function uploadPicked(input, d) {
     status.textContent = '已上傳';
     preview(d);
   } catch (e) { status.textContent = ''; toast('上傳失敗：' + e.message); }
+  finally { d.imagePending--; imageBusy(d); }
 }
 
 function shrinkImage(file, maxW, quality) {
@@ -1322,6 +1334,7 @@ function preview(d) {
 const toPayload = d => ({ url: normUrl(d.url), title: d.title.trim(), desc: d.desc.trim(), image: d.image, icon: d.icon, button: d.button.trim() || '開啟網頁', install: !!d.install, external: !!d.external, theme: d.theme, info: cleanInfo(d.info), ratio: d.ratio === '1:1' ? '1:1' : '1.91:1' });
 /** 檢查必填；有問題回傳要提示的文字 */
 function formProblem(d) {
+  if (d.imagePending) return '圖片處理中，請稍等';
   if (!normUrl(d.url)) { document.querySelector('[data-k=url]').focus(); return '請先貼上網址'; }
   if (!d.title.trim()) { document.querySelector('[data-k=title]').focus(); return '請填標題'; }
   if (/^data:/.test(d.image)) return '圖片還沒上傳完成，請稍等';
@@ -1346,7 +1359,7 @@ async function createAndSend() {
   const p = formProblem(draft); if (p) { toast(p); return; }
   if (needLogin(draft)) return;
   const btn = $('send');
-  btn.disabled = true; btn.textContent = '建立中';
+  draft.submitting = true; btn.disabled = true; btn.textContent = '建立中';
   try {
     await finalizeInvite(draft);
     const { card } = await api('createCard', { card: toPayload(draft) });
@@ -1355,7 +1368,7 @@ async function createAndSend() {
     draft = blankDraft();
     await refreshCards();
     TAB = 'sent'; go({ view: 'detail', id: card.id });
-  } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = '發送到 LINE 群組'; }
+  } catch (e) { draft.submitting = false; toast(e.message); imageBusy(draft); btn.textContent = '發送到 LINE 群組'; }
 }
 
 /* ---------- 我的圖卡 ---------- */
@@ -1402,7 +1415,7 @@ function renderDetail(id) {
       <div class="fact wide"><small>網址</small><span><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.url)}</a></span></div>
       <div class="fact wide"><small>建立</small><span>${esc(c.created)}${c.creator ? `　${esc(c.creator)}` : ''}</span></div>
     </div>
-    <p class="note">修改後，之前發到群組的圖卡不會跟著改；再發送一次就是新版本。</p>
+    <p class="note">修改後，之前發到群組的圖卡畫面不會改變，但其轉傳連結會使用最新內容；再發送也會使用最新內容。</p>
     <div class="btn-row"><button class="btn plain" id="edit">編輯</button><button class="btn plain" id="copy">複製網址</button></div>
     <button class="btn cancel" id="del" style="margin-top:10px">刪除這張圖卡</button>
     <div class="dock"><div class="inner"><button class="btn send" id="resend">${c.sent ? '再發送到 LINE 群組' : '發送到 LINE 群組'}</button></div></div>`);
@@ -1437,14 +1450,14 @@ function renderEdit(id) {
   const save = async send => {
     const p = formProblem(EDIT); if (p) { toast(p); return; }
     if (send && needLogin(null)) return;
-    $('save').disabled = $('save-send').disabled = true;
+    EDIT.submitting = true; $('save').disabled = $('save-send').disabled = true;
     try {
       await finalizeInvite(EDIT);
       const { card } = await api('updateCard', { cardId: id, card: toPayload(EDIT) });
       Object.assign(c, card);
       if (send && await share(c)) Object.assign(c, (await api('markSent', { cardId: id })).card);
       writeCache(); toast('已儲存'); go({ view: 'detail', id });
-    } catch (e) { toast(e.message); $('save').disabled = $('save-send').disabled = false; }
+    } catch (e) { EDIT.submitting = false; toast(e.message); imageBusy(EDIT); }
   };
   $('save').onclick = () => save(false);
   $('save-send').onclick = () => save(true);
