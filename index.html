@@ -37,6 +37,11 @@
     --line: #385A7C; --line-dark: #2C4E6C; --on-line: #F4F8FC;
     --chrome: #D3DEE8; --chrome-fg: #1F2A33; --chrome-muted: #385A7C;
     --stamp: #B03A2E;
+    --color-primary: #385A7C; --color-secondary: #E2EAF2;
+    --color-danger: #B03A2E; --color-neutral: #55616C;
+    --radius-sm: 10px; --radius-md: 14px; --radius-lg: 20px;
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;
+    --font-sm: 14px; --font-base: 16px; --font-lg: 20px;
     --shadow: 0 1px 2px rgba(40, 55, 75, .05), 0 8px 24px rgba(40, 55, 75, .08);
     --serif: "Noto Serif TC", "Songti TC", serif;
     --sans: "Noto Sans TC", -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -50,6 +55,7 @@
 
   /* ---------- 頂部 ---------- */
   header.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 -16px; padding: calc(22px + env(safe-area-inset-top)) 16px 18px; background: var(--chrome); color: var(--chrome-fg); border-bottom: 3px solid var(--marigold); }
+  header.top .lang-toggle { min-height: 44px; min-width: 64px; flex: none; border: 1px solid var(--gold-text); border-radius: 10px; background: var(--paper); color: var(--gold-text); cursor: pointer; }
   header.top .brand { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; border-radius: 10px; -webkit-tap-highlight-color: transparent; }
   header.top .brand:active { opacity: .75; }
   header.top .logo { width: 44px; height: 44px; flex: none; border-radius: 10px; }
@@ -63,7 +69,7 @@
   .subbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 0 14px; }
   .back { background: none; border: 0; padding: 6px 0; font-size: 16px; color: var(--ink-2); cursor: pointer; }
 
-  /* ---------- 圖卡預覽（跟群組裡看到的一樣） ---------- */
+  /* ---------- 圖卡預覽（跟群組裏看到的一樣） ---------- */
   .ticket { position: relative; background: var(--paper); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); border-top: 6px solid var(--line); }
   .ticket .hero { width: 100%; aspect-ratio: 1.91 / 1; object-fit: cover; display: block; background: var(--rule); }
   .ticket .hero.square { aspect-ratio: 1 / 1; }
@@ -247,6 +253,27 @@
   .notice span { flex: 1; }
   .notice #notice-go { border: 0; background: var(--line); color: var(--on-line); font-weight: 700; border-radius: 99px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
   .notice #notice-x { border: 0; background: transparent; color: var(--chrome-muted); font-size: 20px; width: 32px; cursor: pointer; }
+  /* Shared interaction states and comfortable touch targets. */
+  button, .btn, .back, .app-version summary { min-height: 44px; }
+  header.top .help { width: 44px; height: 44px; }
+  .btn.small { min-height: 44px; }
+  .field input:focus-visible, .field textarea:focus-visible,
+  .url-row input:focus-visible, .img-url:focus-visible {
+    outline: 3px solid var(--color-primary); outline-offset: 2px;
+  }
+  button:disabled { cursor: not-allowed; }
+  @media (hover: hover) {
+    .btn.send:not(:disabled):hover { background: var(--line-dark); }
+    .btn.plain:not(:disabled):hover { border-color: var(--color-primary); background: var(--sky); }
+    .btn.cancel:not(:disabled):hover { border-color: var(--color-danger); }
+  }
+  .btn:not(:disabled):active { transform: translateY(1px); }
+  @media (max-width: 480px) {
+    .dock .inner.two { grid-template-columns: 1fr; }
+    .dock .inner.two .btn { width: 100%; }
+    #app { padding-bottom: calc(168px + env(safe-area-inset-bottom)); }
+    .tone-head { gap: var(--space-2); flex-wrap: wrap; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .tour, .tour-hole, .tour-bubble, .toast { transition: none; }
     .loading .dot { animation: none; }
@@ -256,9 +283,117 @@
 <body>
 <main id="app"><div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="notice" id="notice" role="status" hidden><span id="notice-text"></span><button type="button" id="notice-go"></button><button type="button" id="notice-x" aria-label="關閉">×</button></div>
+<div class="notice" id="notice" role="status" hidden><span id="notice-text"></span><button type="button" id="notice-go"></button><button type="button" id="notice-x" aria-label="關閉" data-i18n-aria-label="關閉">×</button></div>
 
 <script>
+const STATIC_EN = {
+  "預覽模式：目前使用範例資料。": "Preview mode: using sample data.",
+  "新圖卡": "New card",
+  "我的圖卡": "My cards",
+  "圖卡預覽": "Card preview",
+  "群組裏的人會看到這張圖卡": "This is how the card will appear in the group",
+  "標題": "Title",
+  "開啟網頁": "Open website",
+  "📲 加到手機主畫面": "📲 Add to Home Screen",
+  "轉傳給其他群組或朋友": "Share with other groups or friends",
+  "圖卡色調": "Card colors",
+  "隨機換一個": "Choose randomly",
+  "經典": "Classic",
+  "愛筵聚餐": "Love feast",
+  "禱告": "Prayer",
+  "福音開展": "Gospel outreach",
+  "青年": "Young people",
+  "兒童": "Children",
+  "讀經成全": "Bible study",
+  "服事": "Service",
+  "填寫圖卡內容": "Card details",
+  "網址": "Website address",
+  "讀取": "Fetch",
+  "貼上網址後，會自動帶入網頁的標題、說明和預覽圖。": "Paste a website address to fetch its title, description, and preview image.",
+  "標題與說明": "Title and description",
+  "想說的話": "Your message",
+  "選填，最多 300 字。": "Optional, up to 300 characters.",
+  "活動資訊": "Event details",
+  "選填": "Optional",
+  "有填的項目才會顯示在圖卡上，也可以做成一張邀請卡。": "Only filled fields appear on the card. You can also create an invitation image.",
+  "活動主題": "Event topic",
+  "開始時間": "Start time",
+  "結束時間": "End time",
+  "選填。同一天的話只會顯示結束的時刻。": "Optional. For the same day, only the end time is shown.",
+  "地點": "Location",
+  "圖卡上點地點會開啟 Google 地圖。": "Selecting the location opens Google Maps.",
+  "費用": "Cost",
+  "對象": "For",
+  "聯絡人": "Contact",
+  "有電話號碼的話，圖卡上點一下就能撥打。": "A phone number can be tapped to call.",
+  "邀請卡樣式": "Invitation style",
+  "顏色用上方的「圖卡色調」，可以自由搭配": "Uses the card colors selected above",
+  "經典票券": "Classic ticket",
+  "淡雅": "Elegant",
+  "可愛插畫": "Illustrated",
+  "科技現代": "Modern",
+  "點一種樣式，就會用上面的活動資訊、圖卡色調和網址 QR code，畫成一張正方形邀請卡，當作圖卡的圖片。": "Choose a style to create a square invitation image using the event details, colors, and website QR code.",
+  "預覽圖": "Preview image",
+  "上傳圖片": "Upload image",
+  "用網頁的預覽圖": "Use website preview",
+  "不要圖片": "Remove image",
+  "讀取網址後會自動帶入網頁的預覽圖；沒有的話會從網頁裏找圖片，或自動產生網頁截圖。也可以自己上傳（建議橫式，約 1200×630）。": "The website preview image is fetched automatically. If unavailable, an image or screenshot is used. You can also upload a landscape image (about 1200 × 630).",
+  "按鈕": "Buttons",
+  "按鈕文字": "Button text",
+  "加上「加到手機主畫面」按鈕": "Add an “Add to Home Screen” button",
+  "點了會用手機瀏覽器打開，並一步步教怎麼把網站放到主畫面。": "Opens the mobile browser with instructions for adding the website to the Home Screen.",
+  "用手機的瀏覽器開啟網頁": "Open the website in the mobile browser",
+  "建議勾選。不勾的話會在 LINE 裏面開，無法加到主畫面，也不會記住網站的登入或設定。": "Recommended. Otherwise, the page opens in LINE and cannot be added to the Home Screen or remember website sign-in and settings.",
+  "安裝到手機桌面": "Install on your phone",
+  "我的個人資料": "My personal data",
+  "發送到 LINE 群組": "Send to LINE group",
+  "網頁圖卡": "Link Card",
+  "例如：原文對照聖經": "e.g. Interlinear Bible",
+  "例如：可以離線查原文，推薦給大家": "e.g. Look up the original text offline",
+  "例如：感恩節愛筵": "e.g. Thanksgiving love feast",
+  "例如：台中市○○路 1 號 3 樓": "e.g. 3F, 1 Main Street",
+  "例如：免費": "e.g. Free",
+  "例如：青年、社青": "e.g. Young people",
+  "例如：王弟兄 0912-345-678": "e.g. Brother Wang, 0912-345-678",
+  "或貼上圖片網址 https://": "Or paste an image URL https://"
+};
+Object.assign(STATIC_EN, {"網址格式不對，請貼完整的網址": "Enter a valid, complete website address.", "登入已過期，正在重新登入": "Your session expired. Signing in again…", "請依照下面的步驟，從瀏覽器選單安裝": "Follow the steps below to install from your browser menu.", "安裝完成，可以從桌面打開了": "Installed. Open it from your Home Screen.", "已取消安裝": "Installation canceled.", "找不到這張圖卡，可能已經被刪除": "Card not found. It may have been deleted.", "已登入，內容都還在，按「發送到 LINE 群組」繼續": "Signed in. Your draft is intact; select Send to LINE group to continue.", "無法複製，請長按文字自行複製": "Could not copy. Touch and hold the text to copy it.", "正在讀取網頁…": "Fetching website…", "圖片處理中，請稍等…": "Processing image, please wait…", "圖片處理中，請稍等": "Processing image, please wait.", "上傳中…": "Uploading…", "已上傳": "Uploaded", "上傳失敗：": "Upload failed: ", "邀請卡產生失敗：": "Could not create invitation: ", "請先填活動主題或標題": "Enter an event topic or title first.", "請先貼上網址": "Paste a website address first.", "請填標題": "Enter a title.", "圖片還沒上傳完成，請稍等": "The image is still uploading. Please wait.", "發送到群組前需要登入 LINE 一次": "Sign in to LINE before sending to a group.", "建立中": "Creating…", "選擇群組": "Choose a group", "已刪除圖卡紀錄（群組裏已發的圖卡不受影響）": "Card record deleted. Cards already sent to groups are unaffected.", "已儲存": "Saved", "預覽模式：正式版會在這裏跳出群組選單": "Preview mode: the group picker appears here in the live version.", "無法開啟群組選單，請確認 LIFF 已開啟 Share target picker": "Cannot open the group picker. Check that Share target picker is enabled in LIFF.", "已發送到群組": "Sent to group", "已取消發送": "Sending canceled", "發送失敗：": "Sending failed: "});
+Object.assign(STATIC_EN, {"貼上網址": "Paste a website address", "先貼上要分享的網址。平台會自動讀取網頁的標題、說明和預覽圖，幫你填好。": "Paste the address you want to share. The title, description, and preview image are fetched automatically.", "群組裏的人看到的就是這張圖卡：上面是網頁的預覽圖，下面有按鈕。每改一個欄位，預覽會立刻更新。": "This preview shows the card people will see. It updates as you edit.", "挑一種顏色，按鈕和色帶會跟著換。也可以按「隨機換一個」。": "Choose a color or select Choose randomly.", "標題與想說的話": "Title and message", "標題會自動帶入，可以改成更好懂的名字；再寫一兩句推薦的話，大家比較願意點開。": "Edit the fetched title and add a short message.", "活動資訊與邀請卡": "Event details and invitation", "要分享活動時，可以填主題、時間、地點、費用等資訊（都是選填），會整齊地顯示在圖卡上。再點一種邀請卡樣式（經典票券、淡雅、可愛插畫、科技現代），就會自動畫成邀請卡當作圖卡的圖片；搭配上方的圖卡色調可以有很多組合，也可以存下來另外分享。": "Optionally add event details and choose an invitation style. It uses your card colors and can also be saved and shared separately.", "網頁有預覽圖就會自動用上。沒有的話可以從手機上傳一張，會自動縮小後存好。": "The website preview image is used automatically. You can also upload an image from your phone.", "「開啟網頁」的文字可以改。「加到手機主畫面」會用手機瀏覽器打開，並一步步教大家把網站放到主畫面，以後像 App 一樣一點就開。": "You can change the button text. Add to Home Screen opens instructions in the mobile browser.", "填好後按這裏，從 LINE 的選單勾選群組或朋友，可以一次發給好幾個。圖卡上也有「轉傳」連結，大家可以再轉給別的群組。": "When ready, choose groups or friends from the LINE menu. The card also includes a sharing link.", "發過的圖卡都記在這裏，可以看發送次數、再發送一次、編輯或刪除。": "Find your cards here to check sends, send again, edit, or delete.", "點這裏可以把這個平台裝到手機桌面，以後一點就開。": "Install this platform on your Home Screen for quick access.", "隨時重看教學": "Review the guide anytime", "忘記怎麼用時，按這個「?」再看一次。": "Select ? to see this guide again.", "跳過": "Skip", "上一步": "Previous", "下一步": "Next", "完成": "Done"});
+Object.assign(STATIC_EN, {"還沒有建立過圖卡。": "You have not created any cards yet.", "建立第一張圖卡": "Create your first card", "搜尋標題或網址": "Search by title or address", "找不到符合的圖卡。": "No matching cards found.", "還沒發送": "Not sent yet", "發送次數": "Times sent", "最後發送": "Last sent", "建立": "Created", "修改後，之前發到群組的圖卡畫面不會改變，但其轉傳連結會使用最新內容；再發送也會使用最新內容。": "Previously sent cards will not change, but their sharing links and future sends will use the latest content.", "編輯": "Edit", "刪除這張圖卡": "Delete this card", "再發送到 LINE 群組": "Send to LINE group again", "確定刪除？再按一次": "Delete this card? Tap again to confirm.", "取消": "Cancel", "編輯圖卡": "Edit card", "儲存": "Save", "儲存並發送": "Save and send"});
+Object.assign(STATIC_EN, {"回到平台": "Back to platform", "系統儲存你建立的圖卡、圖片、LINE 身分及登入通行證；活動資訊可能包含你填入的聯絡資料。": "The system stores your cards, images, LINE identity, and sign-in pass. Event details may include contact information you entered.", "你建立的圖卡": "Your cards", "你還沒有建立過圖卡。": "You have not created any cards yet.", "刪除我的所有資料": "Delete all my data", "確定刪除？已分享圖卡的圖片與轉傳可能失效，再按一次": "Delete your data? Images and sharing links on sent cards may stop working. Tap again to confirm.", "已刪除你的資料": "Your data has been deleted", "已分享圖卡的圖片與「轉傳」連結可能失效。": "Images and sharing links on sent cards may stop working."});
+Object.assign(STATIC_EN, {"未知的動作": "Unknown action", "缺少登入資訊，請在 LINE 中重新開啟": "Sign-in information is missing. Reopen this page in LINE.", "帳號資料已刪除，此操作已取消": "Account data was deleted. This action was canceled.", "帳號資料已刪除，請重新登入": "Account data was deleted. Please sign in again.", "只有圖卡建立者可以管理這張圖卡": "Only the card creator can manage this card.", "讀不到這個網頁，請確認網址；也可以直接自己填標題和說明": "Could not read the website. Check the address or enter a title and description yourself.", "網頁截圖失敗，請稍後再試或自己上傳圖片": "Could not capture the website. Try again later or upload an image.", "圖片網址不對": "Invalid image address.", "讀不到這張圖片，請換一張": "Could not read this image. Choose another.", "圖片太大，請換一張": "The image is too large. Choose another.", "沒有收到圖片": "No image was received.", "圖片太大，請換一張小一點的": "The image is too large. Choose a smaller image.", "只能刪除自己建立的圖卡": "You can only delete cards you created.", "LINE 程式載入失敗，請檢查網路後重新開啟": "Could not load LINE. Check your connection and reopen this page.", "這張圖片無法使用，請換一張": "This image cannot be used. Choose another.", "無法讀取這張圖片": "Could not read this image."});
+Object.assign(STATIC_EN, {"說明": "Description", "這個網頁沒有提供標題和說明，請自己填寫。": "This website has no title or description. Please enter them yourself.", " 網頁沒有預覽圖，先用網頁裏的圖片，也可以在下面換一張。": " No preview image was found; an image from the website is used. You can choose another below.", " 網頁沒有圖片，自動用網頁截圖當預覽圖。": " No image was found; a screenshot is used instead.", "從網頁挑一張，或用網頁截圖：": "Choose an image from the website or use a screenshot:", "網頁截圖": "Website screenshot", "正在產生網頁截圖（約 5 秒）…": "Creating screenshot (about 5 seconds)…", "已產生網頁截圖": "Screenshot created", "看大圖／儲存": "View large / save", "改回原本的圖片": "Restore original image", "邀請卡": "Invitation", "長按圖片即可儲存或分享": "Touch and hold the image to save or share", "長按圖片儲存，或按下載": "Touch and hold the image to save, or select Download", "下載": "Download", "關閉": "Close", "時間": "Time", "聯絡": "Contact"});
+Object.assign(STATIC_EN, {"無法開啟": "Unable to open", "請關閉後從 LINE 重新開啟一次。": "Close this page and reopen it from LINE.", "把這張圖卡轉傳給其他群組或朋友。": "Share this card with other groups or friends.", "可以一次勾選好幾個。": "You can select several at once.", "選擇群組或朋友": "Choose groups or friends", "直接開啟網頁": "Open website directly", "回到聊天室": "Return to chat", "邀　請　函": "Invitation", "掃描 QR code 開啟網頁": "Scan the QR code to open", "誠摯邀請您": "You are warmly invited", "掃描開啟網頁": "Scan to open", "🎉 邀請你一起來 🎉": "🎉 You are invited 🎉", "快來參加喔！": "Join us!", "掃描 QR code 看更多 →": "Scan the QR code to learn more →", "邀請": "Invitation", "新功能": "New features", "看介紹": "View guide"});
+Object.assign(STATIC_EN, {"修正圖卡資料、圖片處理與轉傳提示": "Fix card data, image handling, and sharing guidance", "開啟更快：畫面先出來、登入和資料在背景載入；後端呼叫次數減少並加上快取；挑網頁圖片時預覽立刻顯示": "Faster startup, background sign-in and loading, caching, and immediate image previews", "每一頁最下面顯示版本號，點開可看更新紀錄": "Show version and release notes at the bottom of each page", "每一頁上方的圖示和標題，點一下回到首頁": "Select the icon or title to return home", "邀請卡樣式：經典票券、淡雅、可愛插畫、科技現代，可與圖卡色調自由搭配": "Four invitation styles that can be combined with card colors", "活動資訊（主題、時間、地點、費用、對象、聯絡人）顯示在圖卡上，可一鍵產生邀請卡": "Add event details and create an invitation image", "平台換上淡霧藍配色": "Introduced the mist blue palette", "修正使用教學的文字有時顯示不出來": "Fixed missing guide text", "網頁沒有預覽圖時，自動用網頁裏的圖片或網頁截圖": "Use a website image or screenshot when no preview is available", "圖卡兩個按鈕統一版面；新的平台圖示": "Aligned card buttons and added a new icon", "正式上線": "Initial release"});
+STATIC_EN['新增中英文介面與介面一致性改善'] = 'Added Chinese and English interfaces and improved UI consistency';
+const I18N = {
+  zh: { title: '建立網頁圖卡', home: '建立網頁圖卡，回到首頁', help: '使用教學', language: '切換語言', pageTitle: 'LINE網頁圖卡分享建立平台' },
+  en: { title: 'Create a link card', home: 'Create a link card, return home', help: 'Help', language: 'Change language', pageTitle: 'LINE Link Card Creator' }
+};
+Object.assign(I18N.zh, {"installTitle": "安裝「網頁圖卡」", "installIntro": "把「LINE網頁圖卡分享建立平台」放到手機桌面，像 App 一樣一點就開。", "installDone": "已經安裝好了，從桌面的圖示打開即可。", "installFirst": "第一次從桌面打開時，會請你用 LINE 帳號登入一次。", "goPlatform": "前往平台", "iosOpen": "用 Safari 開啟這個頁面", "iosShare": "點下方的「分享」按鈕", "iosAdd": "往下滑，點「加入主畫面」", "iosConfirm": "按右上角「新增」", "androidTap": "點上面的「安裝到手機桌面」", "androidMenu": "如果沒有反應：點瀏覽器右上角「⋮」選單", "androidAdd": "選「安裝應用程式」或「加到主畫面」"});
+Object.assign(I18N.en, {"installTitle": "Install Link Card", "installIntro": "Add LINE Link Card Creator to your Home Screen for quick access.", "installDone": "Already installed. Open it from your Home Screen.", "installFirst": "The first time you open it from your Home Screen, you will be asked to sign in to LINE.", "goPlatform": "Go to the platform", "iosOpen": "Open this page in Safari", "iosShare": "Tap Share at the bottom of the screen", "iosAdd": "Scroll down and select Add to Home Screen", "iosConfirm": "Tap Add in the upper right", "androidTap": "Tap Install on your phone above", "androidMenu": "If nothing happens, open the browser menu (⋮)", "androidAdd": "Select Install app or Add to Home Screen"});
+Object.assign(I18N.zh, {"missingUrl": "網址不完整", "missingHelp": "請回到 LINE 重新點一次圖卡上的按鈕。", "goSite": "前往網站", "copyUrl": "複製網址", "copiedUrl": "已複製網址", "mobileOs": "手機系統", "addIntro": "把這個網站加到手機主畫面，以後像 App 一樣一點就開。", "lineWarning": "現在是在 LINE 裏面開啟，沒辦法加到主畫面。請點右上角「⋯」，選「用預設瀏覽器開啟」，或按下面的「前往網站」。", "addGo": "按下面的「前往網站」", "addIosShare": "點畫面下方的「分享」（iPad 在右上角）", "addIosFind": "往下滑，點「加入主畫面」", "addIosFinish": "按右上角「新增」，主畫面就會出現圖示", "addIosTip": "建議用 Safari 開啟；Chrome 也可以，在網址列右邊的「分享」找「加入主畫面」。", "addAndroidPrompt": "如果網站跳出「安裝」提示，按「安裝」就完成了", "addAndroidMenu": "沒有跳出：點瀏覽器右上角的 ⋮", "addAndroidFinish": "選「加到主畫面」或「安裝應用程式」，再按「新增」"});
+Object.assign(I18N.en, {"missingUrl": "Incomplete website address", "missingHelp": "Return to LINE and select the button on the card again.", "goSite": "Go to website", "copyUrl": "Copy address", "copiedUrl": "Address copied", "mobileOs": "Mobile operating system", "addIntro": "Add this website to your Home Screen for quick access.", "lineWarning": "You cannot add the website to your Home Screen from LINE. Open the menu (⋯) and select Open in default browser, or select Go to website below.", "addGo": "Select Go to website below", "addIosShare": "Tap Share at the bottom of the screen (at the top right on iPad)", "addIosFind": "Scroll down and select Add to Home Screen", "addIosFinish": "Tap Add at the top right to add the icon", "addIosTip": "Safari is recommended. In Chrome, find Add to Home Screen under Share beside the address bar.", "addAndroidPrompt": "If prompted to install, select Install", "addAndroidMenu": "Otherwise, open the browser menu ⋮", "addAndroidFinish": "Select Add to Home Screen or Install app, then Add"});
+Object.assign(I18N.zh, { lineInstall: '📲 加到手機主畫面', lineShare: '轉傳給其他群組或朋友' });
+Object.assign(I18N.en, STATIC_EN, { lineInstall: 'Add to Home Screen', lineShare: 'Share card' });
+let lang = (() => { try { return localStorage.getItem('lang') || (/^en/i.test(navigator.language) ? 'en' : 'zh'); } catch (_) { return /^en/i.test(navigator.language) ? 'en' : 'zh'; } })();
+if (!I18N[lang]) lang = 'zh';
+const t = key => I18N[lang][key] || I18N.zh[key] || key;
+const translateText = t;
+function translateError(message) {
+  if (lang !== 'en' || typeof message !== 'string') return message;
+  if (STATIC_EN[message]) return STATIC_EN[message];
+  const response = /^網頁回應錯誤（(\d+)），可以直接自己填標題和說明$/.exec(message);
+  if (response) return `Website returned an error (${response[1]}). Enter the title and description yourself.`;
+  const auth = /^LINE 身分驗證失敗：(.*)$/.exec(message);
+  return auth ? `LINE authentication failed: ${auth[1]}` : message;
+}
+function applyI18n(root = document) {
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+  root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  for (const attr of ['placeholder', 'title', 'aria-label']) root.querySelectorAll(`[data-i18n-${attr}]`).forEach(el => el.setAttribute(attr, t(el.getAttribute(`data-i18n-${attr}`))));
+}
+applyI18n(); document.title = t('pageTitle');
 /* ======== 只需要改這兩行 ======== */
 const LIFF_ID = '2012412693-IKxGZtWK';
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwnemyGlcpGm-TLjulgIgGQ2F7hfSJS8PwP_paprJ5DAt9IPST57h2iwkHkAvAcdAx1/exec';
@@ -273,6 +408,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 /* ================= 版本號與更新紀錄：每次改版都在最上面加一筆，APP_VERSION 跟著改 ================= */
 const CHANGELOG = [
+  ['1.9.0', '2026/12/02', '新增中英文介面與介面一致性改善'],
   ['1.8.1', '2026/12/01', '修正圖卡資料、圖片處理與轉傳提示'],
   ['1.8.0', '2026/11/26', '開啟更快：畫面先出來、登入和資料在背景載入；後端呼叫次數減少並加上快取；挑網頁圖片時預覽立刻顯示'],
   ['1.7.0', '2026/11/26', '每一頁最下面顯示版本號，點開可看更新紀錄'],
@@ -281,13 +417,13 @@ const CHANGELOG = [
   ['1.4.0', '2026/11/11', '活動資訊（主題、時間、地點、費用、對象、聯絡人）顯示在圖卡上，可一鍵產生邀請卡'],
   ['1.3.0', '2026/11/10', '平台換上淡霧藍配色'],
   ['1.2.1', '2026/11/10', '修正使用教學的文字有時顯示不出來'],
-  ['1.2.0', '2026/11/10', '網頁沒有預覽圖時，自動用網頁裡的圖片或網頁截圖'],
+  ['1.2.0', '2026/11/10', '網頁沒有預覽圖時，自動用網頁裏的圖片或網頁截圖'],
   ['1.1.0', '2026/11/10', '圖卡兩個按鈕統一版面；新的平台圖示'],
   ['1.0.0', '2026/11/10', '正式上線'],
 ];
 const APP_VERSION = CHANGELOG[0][0];
-const versionFooter = () => `<details class="app-version"><summary>網頁圖卡 v${APP_VERSION}（${CHANGELOG[0][1]}）</summary>
-  <ul>${CHANGELOG.map(([v, d, t]) => `<li><b>v${v}</b> <time>${d}</time><br>${esc(t)}</li>`).join('')}</ul></details>`;
+const versionFooter = () => `<details class="app-version"><summary>${t("網頁圖卡")} v${APP_VERSION}（${CHANGELOG[0][1]}）</summary>
+  <ul>${CHANGELOG.map(([v, d, note]) => `<li><b>v${v}</b> <time>${d}</time><br>${esc(translateText(note))}</li>`).join('')}</ul></details>`;
 const view = html => { $app.innerHTML = html + versionFooter(); window.scrollTo(0, 0); };
 const loading = () => `<div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
 const isHttps = u => /^https:\/\/\S+$/.test(u || '');
@@ -295,6 +431,7 @@ const BASE = location.origin + location.pathname;
 
 let toastTimer;
 function toast(msg) {
+  msg = translateError(msg);
   const t = $('toast');
   t.textContent = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
@@ -346,7 +483,7 @@ async function demoApi(action, d) {
     case 'listCards': return { ok: true, cards: demo.cards };
     case 'fetchMeta': {
       const url = normUrl(d.url);
-      if (!url) throw new Error('網址格式不對，請貼完整的網址');
+      if (!url) throw new Error(t('網址格式不對，請貼完整的網址'));
       if (/interlinear-bible/.test(url)) return { ok: true, meta: { url, title: '原文對照聖經', desc: '可離線使用的希臘文／希伯來文原文對照聖經', image: 'https://isaiahovercomer.github.io/interlinear-bible/icons/og-image.png', icon: '', pwa: true, images: ['https://isaiahovercomer.github.io/interlinear-bible/icons/og-image.png'] } };
       return { ok: true, meta: { url, title: hostOf(url), desc: '', image: '', icon: '', pwa: false, images: [] } };
     }
@@ -385,9 +522,9 @@ async function api(action, data = {}) {
       setSession(null);
       await READY;
       if (liff.isLoggedIn()) return api(action, data);
-      liff.login({ redirectUri: location.href }); throw new Error('登入已過期，正在重新登入');
+      liff.login({ redirectUri: location.href }); throw new Error(t('登入已過期，正在重新登入'));
     }
-    if (j.error === 'TOKEN_EXPIRED') { liff.logout(); liff.login({ redirectUri: location.href }); throw new Error('登入已過期，正在重新登入'); }
+    if (j.error === 'TOKEN_EXPIRED') { liff.logout(); liff.login({ redirectUri: location.href }); throw new Error(t('登入已過期，正在重新登入')); }
     throw new Error(j.error);
   }
   return j;
@@ -395,8 +532,9 @@ async function api(action, data = {}) {
 
 /* ================= 頂部列：圖示和標題點了回首頁 ================= */
 let LIFF_READY = false;
+let ACTIVE_FLOW = 'publisher';
 const HOME_URL = () => (DEMO ? `${BASE}?demo` : `https://liff.line.me/${LIFF_ID}`);
-const topBar = (help = false) => `<header class="top"><a class="brand" href="${esc(HOME_URL())}" id="home-link" aria-label="建立網頁圖卡，回到首頁"><img class="logo" src="icons/icon.svg?v=3" alt="" width="44" height="44"><h1>建立網頁圖卡</h1></a>${help ? '<button class="help" id="help" type="button" aria-label="使用教學">?</button>' : ''}</header>`;
+const topBar = (help = false) => `<header class="top"><a class="brand" href="${esc(HOME_URL())}" id="home-link" aria-label="${t('home')}"><img class="logo" src="icons/icon.svg?v=3" alt="" width="44" height="44"><h1>${t('title')}</h1></a>${help ? `<button class="help" id="help" type="button" aria-label="${t('help')}">?</button>` : ''}<button type="button" class="lang-toggle" id="lang-toggle" aria-label="${t('language')}">中 / EN</button></header>`;
 /** 回首頁：平台已經開著就直接切回「新圖卡」，不重新載入 */
 function goHome() {
   ROUTE = { view: 'tabs' }; TAB = 'new';
@@ -404,6 +542,19 @@ function goHome() {
   if (ME) render(); else publisherFlow().catch(e => toast(e.message));
 }
 document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('#lang-toggle')) {
+    lang = lang === 'zh' ? 'en' : 'zh';
+    if (draft.buttonDefault) draft.button = t('開啟網頁');
+    try { localStorage.setItem('lang', lang); } catch (_) {}
+    applyI18n(); document.title = t('pageTitle');
+    if (ACTIVE_FLOW === 'install') installFlow();
+    else if (ACTIVE_FLOW === 'add') addFlow();
+    else if (ACTIVE_FLOW === 'mydata') myDataFlow();
+    else if (ME && ROUTE.view === 'edit') renderEdit(ROUTE.id, true);
+    else if (ME && !PARAMS.has('add') && !PARAMS.has('install') && !PARAMS.has('share')) render();
+    else location.reload();
+    return;
+  }
   const a = e.target.closest && e.target.closest('#home-link');
   if (!a || !(LIFF_READY || DEMO) || TOUR) return;
   e.preventDefault();
@@ -452,7 +603,7 @@ async function main() {
     else if (shareId) await forwardFlow(shareId, cardP);
     else await publisherFlow();
   } catch (e) {
-    view(`${topBar()}<section class="solo">${ticket({ title: '無法開啟' }, `<div class="result-msg"><p>${esc(e.message)}</p><p class="muted">請關閉後從 LINE 重新開啟一次。</p></div>`)}</section>`);
+    view(`${topBar()}<section class="solo">${ticket({ title: t('無法開啟') }, `<div class="result-msg"><p>${esc(translateError(e.message))}</p><p class="muted">${t('請關閉後從 LINE 重新開啟一次。')}</p></div>`)}</section>`);
   }
 }
 
@@ -479,7 +630,7 @@ function ticket(c, stubHtml, extra = '') {
     ${/^(https:|data:image\/)/.test(c.image || '') ? `<img class="hero${c.ratio === '1:1' ? ' square' : ''}" src="${esc(c.image)}" alt="" onerror="this.remove()">` : ''}
     <div class="main">
       ${host ? `<p class="site">🔗 ${esc(host)}</p>` : ''}
-      <h2 class="title ${c.title ? '' : 'empty'}">${esc(c.title || '標題')}</h2>
+      <h2 class="title ${c.title ? '' : 'empty'}">${esc(c.title || t('標題'))}</h2>
       ${c.desc ? `<p class="desc">${esc(c.desc)}</p>` : ''}
       ${infoHtml(c)}
     </div>
@@ -489,8 +640,8 @@ function ticket(c, stubHtml, extra = '') {
 /** 圖卡下半部的按鈕（預覽用，不能點） */
 const fakeButtons = c => `<div class="stub">
   <div class="row1"><span class="fake-btn primary">${esc((c.button || '').trim() || '開啟網頁')}</span></div>
-  ${c.install ? `<div class="row1"><span class="fake-btn second">📲 加到手機主畫面</span></div>` : ''}
-  <div class="fake-link">轉傳給其他群組或朋友</div>
+  ${c.install ? `<div class="row1"><span class="fake-btn second">${t("📲 加到手機主畫面")}</span></div>` : ''}
+  <div class="fake-link">${t("轉傳給其他群組或朋友")}</div>
 </div>`;
 
 /* ================= 加到手機主畫面：說明頁（在手機瀏覽器開） ================= */
@@ -500,42 +651,32 @@ const inLineApp = () => /\bLine\//i.test(navigator.userAgent);
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 function addFlow() {
+  ACTIVE_FLOW = 'add';
   const url = normUrl(PARAMS.get('add'));
-  if (!url) { view(`<section class="solo install"><h1>網址不完整</h1><p class="muted">請回到 LINE 重新點一次圖卡上的按鈕。</p></section>`); return; }
+  if (!url) { view(`${topBar()}<section class="solo install"><h1>${t('missingUrl')}</h1><p class="muted">${t('missingHelp')}</p></section>`); return; }
   const title = (PARAMS.get('t') || hostOf(url)).slice(0, 80);
   const icon = isHttps(PARAMS.get('ic')) ? PARAMS.get('ic') : '';
-  document.title = `把「${title}」加到主畫面`;
+  document.title = lang === 'en' ? `Add ${title} to Home Screen` : `把「${title}」加到主畫面`;
   let os = isIOS() ? 'ios' : 'android';
   const steps = () => os === 'ios'
-    ? `<ol class="install-steps">
-        <li>按下面的「前往網站」</li>
-        <li>點畫面下方的「分享」<span class="ico" aria-hidden="true">⬆︎</span>（iPad 在右上角）</li>
-        <li>往下滑，點「<b>加入主畫面</b>」</li>
-        <li>按右上角「<b>新增</b>」，主畫面就會出現圖示</li>
-      </ol><p class="muted small">建議用 <b>Safari</b> 開啟；Chrome 也可以，在網址列右邊的「分享」找「加入主畫面」。</p>`
-    : `<ol class="install-steps">
-        <li>按下面的「前往網站」</li>
-        <li>如果網站跳出「<b>安裝</b>」提示，按「安裝」就完成了</li>
-        <li>沒有跳出：點瀏覽器右上角的 <span class="ico" aria-hidden="true">⋮</span></li>
-        <li>選「<b>加到主畫面</b>」或「<b>安裝應用程式</b>」，再按「新增」</li>
-      </ol>`;
+    ? `<ol class="install-steps"><li>${t('addGo')}</li><li>${t('addIosShare')} <span class="ico" aria-hidden="true">⬆︎</span></li><li>${t('addIosFind')}</li><li>${t('addIosFinish')}</li></ol><p class="muted small">${t('addIosTip')}</p>`
+    : `<ol class="install-steps"><li>${t('addGo')}</li><li>${t('addAndroidPrompt')}</li><li>${t('addAndroidMenu')}</li><li>${t('addAndroidFinish')}</li></ol>`;
   const draw = () => {
-    view(`<section class="solo install">
+    view(`${topBar()}<section class="solo install">
       ${icon ? `<img class="app-icon" src="${esc(icon)}" alt="" data-ch="${esc(title.charAt(0))}" onerror="this.replaceWith(Object.assign(document.createElement('span'), { className: 'app-icon', textContent: this.dataset.ch }))">` : `<span class="app-icon" aria-hidden="true">${esc(title.charAt(0))}</span>`}
-      <h1>${esc(title)}</h1>
-      <p class="domain">${esc(hostOf(url))}</p>
-      <p class="muted">把這個網站加到手機主畫面，以後像 App 一樣一點就開。</p>
-      ${inLineApp() ? `<p class="warn">現在是在 LINE 裡面開啟，沒辦法加到主畫面。請點右上角「⋯」，選「<b>用預設瀏覽器開啟</b>」，或按下面的「前往網站」。</p>` : ''}
-      <div class="os-switch" role="group" aria-label="手機系統">
+      <h1>${esc(title)}</h1><p class="domain">${esc(hostOf(url))}</p>
+      <p class="muted">${t('addIntro')}</p>
+      ${inLineApp() ? `<p class="warn">${t('lineWarning')}</p>` : ''}
+      <div class="os-switch" role="group" aria-label="${t('mobileOs')}">
         <button type="button" data-os="ios" aria-pressed="${os === 'ios'}">iPhone</button>
         <button type="button" data-os="android" aria-pressed="${os === 'android'}">Android</button>
       </div>
       ${steps()}
-      <a class="btn send" id="go-site" href="${esc(url)}" rel="noopener">前往網站</a>
-      <button class="btn plain" id="copy-url" style="margin-top:10px">複製網址</button>
+      <a class="btn send" id="go-site" href="${esc(url)}" rel="noopener">${t('goSite')}</a>
+      <button class="btn plain" id="copy-url" style="margin-top:10px">${t('copyUrl')}</button>
     </section>`);
     document.querySelectorAll('[data-os]').forEach(b => b.onclick = () => { os = b.dataset.os; draw(); });
-    $('copy-url').onclick = () => copyText(url, '已複製網址');
+    $('copy-url').onclick = () => copyText(url, t('copiedUrl'));
   };
   draw();
 }
@@ -548,27 +689,28 @@ function startInstall() {
   installFlow();
 }
 function installFlow() {
-  document.title = '安裝「網頁圖卡」';
+  ACTIVE_FLOW = 'install';
+  document.title = t('installTitle');
   const steps = isIOS()
-    ? `<ol class="install-steps"><li>用 <b>Safari</b> 開啟這個頁面</li><li>點下方的「分享」按鈕 <span class="ico" aria-hidden="true">⬆︎</span></li><li>往下滑，點「<b>加入主畫面</b>」</li><li>按右上角「新增」</li></ol>`
-    : `<ol class="install-steps"><li>點上面的「安裝到手機桌面」</li><li>如果沒有反應：點瀏覽器右上角「⋮」選單</li><li>選「<b>安裝應用程式</b>」或「<b>加到主畫面</b>」</li></ol>`;
+    ? `<ol class="install-steps"><li>${t('iosOpen')}</li><li>${t('iosShare')} <span class="ico" aria-hidden="true">⬆︎</span></li><li>${t('iosAdd')}</li><li>${t('iosConfirm')}</li></ol>`
+    : `<ol class="install-steps"><li>${t('androidTap')}</li><li>${t('androidMenu')}</li><li>${t('androidAdd')}</li></ol>`;
   view(`${topBar()}<section class="solo install">
     <img class="app-icon" src="icons/icon-192.png" alt="" width="96" height="96">
-    <h1>網頁圖卡</h1>
-    <p class="muted">把「LINE網頁圖卡分享建立平台」放到手機桌面，像 App 一樣一點就開。</p>
-    ${isStandalone() ? '<p class="muted">已經安裝好了，從桌面的圖示打開即可。</p>' : `
-      <button class="btn send" id="do-install" ${isIOS() ? 'hidden' : ''}>安裝到手機桌面</button>
+    <h1>${t('網頁圖卡')}</h1>
+    <p class="muted">${t('installIntro')}</p>
+    ${isStandalone() ? `<p class="muted">${t('installDone')}</p>` : `
+      <button class="btn send" id="do-install" ${isIOS() ? 'hidden' : ''}>${t('安裝到手機桌面')}</button>
       ${steps}`}
-    <p class="muted small">第一次從桌面打開時，會請你用 LINE 帳號登入一次。</p>
-    <button class="btn plain" id="go-platform" style="margin-top:14px">前往平台</button>
+    <p class="muted small">${t('installFirst')}</p>
+    <button class="btn plain" id="go-platform" style="margin-top:14px">${t('goPlatform')}</button>
   </section>`);
   const btn = $('do-install');
   if (btn) btn.onclick = async () => {
-    if (!installPrompt) { toast('請依照下面的步驟，從瀏覽器選單安裝'); return; }
+    if (!installPrompt) { toast(t('請依照下面的步驟，從瀏覽器選單安裝')); return; }
     installPrompt.prompt();
     const r = await installPrompt.userChoice.catch(() => null);
     installPrompt = null;
-    toast(r && r.outcome === 'accepted' ? '安裝完成，可以從桌面打開了' : '已取消安裝');
+    toast(r && r.outcome === 'accepted' ? t('安裝完成，可以從桌面打開了') : t('已取消安裝'));
   };
   $('go-platform').onclick = () => { location.href = `${BASE}?pwa=1`; };
 }
@@ -580,49 +722,51 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 async function forwardFlow(id, cardP) {
   view(loading());
   const [{ card }] = await Promise.all([cardP || api('card', { cardId: id }), READY]);
-  if (!card) throw new Error('找不到這張圖卡，可能已經被刪除');
+  if (!card) throw new Error(t('找不到這張圖卡，可能已經被刪除'));
   document.title = card.title;
   view(`${topBar()}<section class="solo">
-    ${ticket(card, `<div class="result-msg"><p>把這張圖卡轉傳給其他群組或朋友。</p><p class="muted">可以一次勾選好幾個。</p></div>`)}
-    <button class="btn send" style="margin-top:18px" id="go">選擇群組或朋友</button>
-    <a class="btn plain" style="margin-top:10px" href="${esc(card.url)}" target="_blank" rel="noopener">直接開啟網頁</a>
-    ${liff.isInClient() ? `<button class="btn plain" style="margin-top:10px" onclick="liff.closeWindow()">回到聊天室</button>` : ''}
+    ${ticket(card, `<div class="result-msg"><p>${t('把這張圖卡轉傳給其他群組或朋友。')}</p><p class="muted">${t('可以一次勾選好幾個。')}</p></div>`)}
+    <button class="btn send" style="margin-top:18px" id="go">${t("選擇群組或朋友")}</button>
+    <a class="btn plain" style="margin-top:10px" href="${esc(card.url)}" target="_blank" rel="noopener">${t('直接開啟網頁')}</a>
+    ${liff.isInClient() ? `<button class="btn plain" style="margin-top:10px" onclick="liff.closeWindow()">${t("回到聊天室")}</button>` : ''}
   </section>`);
   $('go').onclick = async () => { if (await share(card) && liff.isInClient()) liff.closeWindow(); };
 }
 
 /* ================= 我的個人資料 ================= */
-const myDataLink = () => `<a class="mydata-link" href="#" id="mydata-link">我的個人資料</a>`;
+const myDataLink = () => `<a class="mydata-link" href="#" id="mydata-link">${t("我的個人資料")}</a>`;
 const bindMyDataLink = () => { if ($('mydata-link')) $('mydata-link').onclick = e => { e.preventDefault(); myDataFlow(); }; };
 async function myDataFlow() {
+  ACTIVE_FLOW = 'mydata';
   view(loading());
-  document.title = '我的個人資料';
+  document.title = t('我的個人資料');
   const d = await api('myData');
-  const back = `<button class="btn plain" style="margin-top:12px" id="md-back">回到平台</button>`;
+  const back = `<button class="btn plain" style="margin-top:12px" id="md-back">${t('回到平台')}</button>`;
   view(`${topBar()}<section class="solo">
-    ${ticket({ title: '我的個人資料' }, `<div class="result-msg">
+    ${ticket({ title: t('我的個人資料') }, `<div class="result-msg">
       <dl class="mydata"><dt>LINE</dt><dd>${esc(d.lineName || '')}</dd></dl>
-      <p class="muted" style="margin-top:10px">系統儲存你建立的圖卡、圖片、LINE 身分及登入通行證；活動資訊可能包含你填入的聯絡資料。</p>
-      ${d.cards.length ? `<p style="margin-top:12px"><b>你建立的圖卡（${d.cards.length}）</b></p><ul class="mydata-list">${d.cards.map(c => `<li><span>${esc(c.title)}</span><time>${esc(c.time)}</time></li>`).join('')}</ul>` : '<p class="muted" style="margin-top:12px">你還沒有建立過圖卡。</p>'}
+      <p class="muted" style="margin-top:10px">${t("系統儲存你建立的圖卡、圖片、LINE 身分及登入通行證；活動資訊可能包含你填入的聯絡資料。")}</p>
+      ${d.cards.length ? `<p style="margin-top:12px"><b>${t('你建立的圖卡')}（${d.cards.length}）</b></p><ul class="mydata-list">${d.cards.map(c => `<li><span>${esc(c.title)}</span><time>${esc(c.time)}</time></li>`).join('')}</ul>` : `<p class="muted" style="margin-top:12px">${t('你還沒有建立過圖卡。')}</p>`}
     </div>`)}
-    <button class="btn cancel" style="margin-top:18px" id="md-del">刪除我的所有資料</button>
+    <button class="btn cancel" style="margin-top:18px" id="md-del">${t('刪除我的所有資料')}</button>
     ${back}
   </section>`);
   $('md-back').onclick = () => { history.replaceState(null, '', BASE); publisherFlow(); };
-  $('md-del').onclick = () => armThen($('md-del'), '確定刪除？已分享圖卡的圖片與轉傳可能失效，再按一次', async () => {
+  $('md-del').onclick = () => armThen($('md-del'), t('確定刪除？已分享圖卡的圖片與轉傳可能失效，再按一次'), async () => {
     const r = await api('deleteMyData');
     setSession(null);
-    view(`${topBar()}<section class="solo">${ticket({ title: '已刪除你的資料' }, `<div class="result-msg"><p>已刪除 ${r.cards} 張圖卡紀錄、${r.images} 張可辨識的圖片和登入通行證。舊版上傳的圖片無法自動辨識，請聯絡管理員處理。</p><p class="muted">已分享圖卡的圖片與「轉傳」連結可能失效。</p></div>`)}</section>`);
+    view(`${topBar()}<section class="solo">${ticket({ title: t('已刪除你的資料') }, `<div class="result-msg"><p>${lang === 'en' ? `Deleted ${r.cards} card records, ${r.images} identifiable images, and your sign-in pass. Older uploads cannot be identified automatically; contact the administrator.` : `已刪除 ${r.cards} 張圖卡紀錄、${r.images} 張可辨識的圖片和登入通行證。舊版上傳的圖片無法自動辨識，請聯絡管理員處理。`}</p><p class="muted">${t("已分享圖卡的圖片與「轉傳」連結可能失效。")}</p></div>`)}</section>`);
   });
 }
 
 /* ================= 發布者平台 ================= */
-const blankDraft = () => ({ url: '', title: '', desc: '', image: '', icon: '', button: '開啟網頁', install: true, external: true, theme: randomTheme(), auto: {}, cands: [], picked: '', info: {}, ratio: '1.91:1', invite: false, inviteData: '', inviteStyle: '' });
+const blankDraft = () => ({ url: '', title: '', desc: '', image: '', icon: '', button: t('開啟網頁'), buttonDefault: true, install: true, external: true, theme: randomTheme(), auto: {}, cands: [], picked: '', info: {}, ratio: '1.91:1', invite: false, inviteData: '', inviteStyle: '' });
 let draft = blankDraft();
 let EDIT = null; // 正在編輯的圖卡
 
 async function publisherFlow() {
-  const restoreDraft = () => { try { const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (saved) { draft = { ...blankDraft(), ...saved }; localStorage.removeItem(DRAFT_KEY); setTimeout(() => toast('已登入，內容都還在，按「發送到 LINE 群組」繼續'), 300); } } catch (e) {} };
+  ACTIVE_FLOW = 'publisher';
+  const restoreDraft = () => { try { const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (saved) { draft = { ...blankDraft(), ...saved, buttonDefault: saved.buttonDefault === true }; localStorage.removeItem(DRAFT_KEY); setTimeout(() => toast(t('已登入，內容都還在，按「發送到 LINE 群組」繼續')), 300); } } catch (e) {} };
   // 先用上次存下的資料（第一次就用空白）把畫面顯示出來，登入和讀資料都在背景
   const cache = readCache();
   const fresh = !(cache && cache.me) || DEMO;
@@ -644,7 +788,7 @@ const updateCount = () => { const n = document.querySelector('[data-tab=sent] .n
 async function refreshCards() { try { CARDS = (await api('listCards')).cards; LOADED = true; writeCache(); } catch (e) { toast(e.message); } }
 
 function copyText(text, done) {
-  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(done), () => toast('無法複製，請長按文字自行複製'));
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(done), () => toast(t('無法複製，請長按文字自行複製')));
 }
 function armThen(btn, label, fn) {
   if (!btn.classList.contains('armed')) {
@@ -660,18 +804,19 @@ function armThen(btn, label, fn) {
 function go(route) { ROUTE = route; render(); }
 
 function render() {
+  ACTIVE_FLOW = 'publisher';
   if (ROUTE.view === 'detail') return renderDetail(ROUTE.id);
   if (ROUTE.view === 'edit') return renderEdit(ROUTE.id);
-  const dock = TAB === 'new' ? `<div class="dock"><div class="inner"><button class="btn send" id="send">發送到 LINE 群組</button></div></div>` : '';
+  const dock = TAB === 'new' ? `<div class="dock"><div class="inner"><button class="btn send" id="send">${t("發送到 LINE 群組")}</button></div></div>` : '';
   view(`
     ${topBar(true)}
-    ${DEMO ? `<p class="demo-note">預覽模式：目前使用範例資料。</p>` : ''}
+    ${DEMO ? `<p class="demo-note">${t("預覽模式：目前使用範例資料。")}</p>` : ''}
     <nav class="tabs" role="tablist">
-      <button role="tab" aria-selected="${TAB === 'new'}" data-tab="new">新圖卡</button>
-      <button role="tab" aria-selected="${TAB === 'sent'}" data-tab="sent">我的圖卡<span class="n">${CARDS.length}</span></button>
+      <button role="tab" aria-selected="${TAB === 'new'}" data-tab="new">${t("新圖卡")}</button>
+      <button role="tab" aria-selected="${TAB === 'sent'}" data-tab="sent">${t("我的圖卡")}<span class="n">${CARDS.length}</span></button>
     </nav>
     <div id="panel"></div>
-    <footer class="page-foot">${isStandalone() ? '' : '<a class="mydata-link" href="#" id="install-link">安裝到手機桌面</a>'}${myDataLink()}</footer>
+    <footer class="page-foot">${isStandalone() ? '' : `<a class="mydata-link" href="#" id="install-link">${t('安裝到手機桌面')}</a>`}${myDataLink()}</footer>
     ${dock}`);
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { TAB = b.dataset.tab; render(); });
   $('help').onclick = () => startTour(TOUR_STEPS);
@@ -683,56 +828,56 @@ function render() {
 /* ---------- 圖卡表單（新增與編輯共用） ---------- */
 function cardForm(d) {
   d.info = d.info || {};
-  const fi = (k, label, attrs = '', help = '') => `<label class="field"><span>${label}</span><input data-i="${k}" value="${esc(d.info[k] || '')}" ${attrs}>${help ? `<div class="help">${help}</div>` : ''}</label>`;
-  const f = (k, label, attrs = '', help = '') => `<label class="field"><span>${label}</span><input data-k="${k}" value="${esc(d[k])}" ${attrs}>${help ? `<div class="help">${help}</div>` : ''}</label>`;
+  const fi = (k, label, attrs = '', help = '') => `<label class="field"><span>${t(label)}</span><input data-i="${k}" value="${esc(d.info[k] || '')}" ${attrs}>${help ? `<div class="help">${t(help)}</div>` : ''}</label>`;
+  const f = (k, label, attrs = '', help = '') => `<label class="field"><span>${t(label)}</span><input data-k="${k}" value="${esc(d[k])}" ${attrs}>${help ? `<div class="help">${t(help)}</div>` : ''}</label>`;
   return `
-    <section class="pv-panel" aria-label="圖卡預覽">
-      <div class="pv-label"><span class="tag">圖卡預覽</span><small>群組裡的人會看到這張圖卡</small></div>
+    <section class="pv-panel" aria-label="${t("圖卡預覽")}">
+      <div class="pv-label"><span class="tag">${t("圖卡預覽")}</span><small>${t("群組裏的人會看到這張圖卡")}</small></div>
       <div id="pv"></div>
       <div class="tone-pick">
-        <div class="tone-head"><h3>圖卡色調</h3><button type="button" class="btn plain small" id="tone-random">隨機換一個</button></div>
-        <div class="tones" role="radiogroup" aria-label="圖卡色調">
-          ${Object.entries(THEMES).map(([id, t]) => `<button type="button" role="radio" aria-checked="${d.theme === id}" data-tone="${id}" style="--sw:${t.btn};--sw2:${t.notch}"><i aria-hidden="true"></i><span>${t.name}</span></button>`).join('')}
+        <div class="tone-head"><h3>${t("圖卡色調")}</h3><button type="button" class="btn plain small" id="tone-random">${t("隨機換一個")}</button></div>
+        <div class="tones" role="radiogroup" aria-label="${t("圖卡色調")}">
+          ${Object.entries(THEMES).map(([id, theme]) => `<button type="button" role="radio" aria-checked="${d.theme === id}" data-tone="${id}" style="--sw:${theme.btn};--sw2:${theme.notch}"><i aria-hidden="true"></i><span>${t(theme.name)}</span></button>`).join('')}
         </div>
       </div>
     </section>
-    <h2 class="form-title">填寫圖卡內容</h2>
-    <div class="group" id="url-group"><h2>網址</h2>
+    <h2 class="form-title">${t("填寫圖卡內容")}</h2>
+    <div class="group" id="url-group"><h2>${t("網址")}</h2>
       <div class="url-row">
-        <input data-k="url" type="url" inputmode="url" autocomplete="off" value="${esc(d.url)}" placeholder="https://" aria-label="網址">
-        <button type="button" class="btn plain" id="fetch-meta">讀取</button>
+        <input data-k="url" type="url" inputmode="url" autocomplete="off" value="${esc(d.url)}" placeholder="https://" aria-label="${t("網址")}">
+        <button type="button" class="btn plain" id="fetch-meta">${t("讀取")}</button>
       </div>
-      <div class="meta-status" id="meta-status" role="status">貼上網址後，會自動帶入網頁的標題、說明和預覽圖。</div>
+      <div class="meta-status" id="meta-status" role="status">${t("貼上網址後，會自動帶入網頁的標題、說明和預覽圖。")}</div>
     </div>
-    <div class="group"><h2>標題與說明</h2>
-      ${f('title', '標題', 'maxlength="80" placeholder="例如：原文對照聖經"')}
-      <label class="field"><span>想說的話</span><textarea data-k="desc" maxlength="300" placeholder="例如：可以離線查原文，推薦給大家">${esc(d.desc)}</textarea><div class="help">選填，最多 300 字。</div></label>
+    <div class="group"><h2>${t("標題與說明")}</h2>
+      ${f('title', '標題', `maxlength="80" placeholder="${t('例如：原文對照聖經')}"`)}
+      <label class="field"><span>${t("想說的話")}</span><textarea data-k="desc" maxlength="300" placeholder="${t("例如：可以離線查原文，推薦給大家")}">${esc(d.desc)}</textarea><div class="help">${t("選填，最多 300 字。")}</div></label>
     </div>
-    <div class="group" id="info-group"><h2>活動資訊<span class="opt">選填</span></h2>
-      <p class="help" style="margin:-4px 0 10px">有填的項目才會顯示在圖卡上，也可以做成一張邀請卡。</p>
-      ${fi('topic', '活動主題', 'maxlength="60" placeholder="例如：感恩節愛筵"')}
+    <div class="group" id="info-group"><h2>${t("活動資訊")}<span class="opt">${t("選填")}</span></h2>
+      <p class="help" style="margin:-4px 0 10px">${t("有填的項目才會顯示在圖卡上，也可以做成一張邀請卡。")}</p>
+      ${fi('topic', '活動主題', `maxlength="60" placeholder="${t('例如：感恩節愛筵')}"`)}
       ${fi('start', '開始時間', 'type="datetime-local"')}
       ${fi('end', '結束時間', 'type="datetime-local"', '選填。同一天的話只會顯示結束的時刻。')}
-      ${fi('place', '地點', 'maxlength="80" placeholder="例如：台中市○○路 1 號 3 樓"', '圖卡上點地點會開啟 Google 地圖。')}
-      <div class="two">${fi('fee', '費用', 'maxlength="40" placeholder="例如：免費"')}${fi('target', '對象', 'maxlength="40" placeholder="例如：青年、社青"')}</div>
-      ${fi('contact', '聯絡人', 'maxlength="60" placeholder="例如：王弟兄 0912-345-678"', '有電話號碼的話，圖卡上點一下就能撥打。')}
+      ${fi('place', '地點', `maxlength="80" placeholder="${t('例如：台中市○○路 1 號 3 樓')}"`, '圖卡上點地點會開啟 Google 地圖。')}
+      <div class="two">${fi('fee', '費用', `maxlength="40" placeholder="${t('例如：免費')}"`)}${fi('target', '對象', `maxlength="40" placeholder="${t('例如：青年、社青')}"`)}</div>
+      ${fi('contact', '聯絡人', `maxlength="60" placeholder="${t('例如：王弟兄 0912-345-678')}"`, '有電話號碼的話，圖卡上點一下就能撥打。')}
       <div id="invite-box"></div>
     </div>
-    <div class="group" id="img-group"><h2>預覽圖</h2>
+    <div class="group" id="img-group"><h2>${t("預覽圖")}</h2>
       <div class="img-cands" id="img-cands" hidden></div>
       <div class="img-pick">
-        <label class="btn plain small">上傳圖片<input type="file" accept="image/*" id="img-file" hidden></label>
-        <button type="button" class="btn plain small" id="img-site" hidden>用網頁的預覽圖</button>
-        <button type="button" class="btn plain small" id="img-clear" ${d.image ? '' : 'hidden'}>不要圖片</button>
+        <label class="btn plain small">${t("上傳圖片")}<input type="file" accept="image/*" id="img-file" hidden></label>
+        <button type="button" class="btn plain small" id="img-site" hidden>${t("用網頁的預覽圖")}</button>
+        <button type="button" class="btn plain small" id="img-clear" ${d.image ? '' : 'hidden'}>${t("不要圖片")}</button>
         <span class="help" id="img-status"></span>
       </div>
-      <input class="img-url" data-k="image" type="url" inputmode="url" value="${esc(/^data:/.test(d.image) ? '' : d.image)}" placeholder="或貼上圖片網址 https://">
-      <div class="help">讀取網址後會自動帶入網頁的預覽圖；沒有的話會從網頁裡找圖片，或自動產生網頁截圖。也可以自己上傳（建議橫式，約 1200×630）。</div>
+      <input class="img-url" data-k="image" type="url" inputmode="url" value="${esc(/^data:/.test(d.image) ? '' : d.image)}" placeholder="${t("或貼上圖片網址 https://")}">
+      <div class="help">${t("讀取網址後會自動帶入網頁的預覽圖；沒有的話會從網頁裏找圖片，或自動產生網頁截圖。也可以自己上傳（建議橫式，約 1200×630）。")}</div>
     </div>
-    <div class="group" id="btn-group"><h2>按鈕</h2>
-      ${f('button', '按鈕文字', 'maxlength="20" placeholder="開啟網頁"')}
-      <label class="switch"><input type="checkbox" data-c="install" ${d.install ? 'checked' : ''}><span><b>加上「加到手機主畫面」按鈕</b><small>點了會用手機瀏覽器打開，並一步步教怎麼把網站放到主畫面。</small></span></label>
-      <label class="switch"><input type="checkbox" data-c="external" ${d.external ? 'checked' : ''}><span><b>用手機的瀏覽器開啟網頁</b><small>建議勾選。不勾的話會在 LINE 裡面開，無法加到主畫面，也不會記住網站的登入或設定。</small></span></label>
+    <div class="group" id="btn-group"><h2>${t("按鈕")}</h2>
+      ${f('button', '按鈕文字', `maxlength="20" placeholder="${t('開啟網頁')}"`)}
+      <label class="switch"><input type="checkbox" data-c="install" ${d.install ? 'checked' : ''}><span><b>${t("加上「加到手機主畫面」按鈕")}</b><small>${t("點了會用手機瀏覽器打開，並一步步教怎麼把網站放到主畫面。")}</small></span></label>
+      <label class="switch"><input type="checkbox" data-c="external" ${d.external ? 'checked' : ''}><span><b>${t("用手機的瀏覽器開啟網頁")}</b><small>${t("建議勾選。不勾的話會在 LINE 裏面開，無法加到主畫面，也不會記住網站的登入或設定。")}</small></span></label>
     </div>`;
 }
 
@@ -741,10 +886,10 @@ let metaSeq = 0;
 async function loadMeta(d, force) {
   const url = normUrl(d.url);
   const st = $('meta-status');
-  if (!url) { if (force) { st.className = 'meta-status err'; st.textContent = '網址格式不對，請貼完整的網址'; } return; }
+  if (!url) { if (force) { st.className = 'meta-status err'; st.textContent = t('網址格式不對，請貼完整的網址'); } return; }
   if (!force && d.auto.url === url) return;
   const seq = ++metaSeq;
-  st.className = 'meta-status'; st.textContent = '正在讀取網頁…';
+  st.className = 'meta-status'; st.textContent = t('正在讀取網頁…');
   $('fetch-meta').disabled = true;
   try {
     const { meta } = await api('fetchMeta', { url });
@@ -762,36 +907,36 @@ async function loadMeta(d, force) {
     syncImage(d);
     const got = [meta.title && '標題', meta.desc && '說明', meta.image && '預覽圖'].filter(Boolean);
     st.className = 'meta-status ok';
-    st.textContent = got.length ? `已帶入網頁的${got.join('、')}，可以再修改。` : '這個網頁沒有提供標題和說明，請自己填寫。';
-    // 預覽圖：網頁的預覽圖 → 網頁裡的第一張圖 → 網頁截圖
+    st.textContent = got.length ? (lang === 'en' ? `Fetched ${got.map(translateText).join(', ')}. You can edit them.` : `已帶入網頁的${got.join('、')}，可以再修改。`) : t('這個網頁沒有提供標題和說明，請自己填寫。');
+    // 預覽圖：網頁的預覽圖 → 網頁裏的第一張圖 → 網頁截圖
     if (autoImg) {
       if (meta.image) pickImage(d, meta.image);
-      else if (d.cands.length) { st.textContent += ' 網頁沒有預覽圖，先用網頁裡的圖片，也可以在下面換一張。'; pickImage(d, d.cands[0]); }
-      else { st.textContent += ' 網頁沒有圖片，自動用網頁截圖當預覽圖。'; pickImage(d, 'shot'); }
+      else if (d.cands.length) { st.textContent += t(' 網頁沒有預覽圖，先用網頁裏的圖片，也可以在下面換一張。'); pickImage(d, d.cands[0]); }
+      else { st.textContent += t(' 網頁沒有圖片，自動用網頁截圖當預覽圖。'); pickImage(d, 'shot'); }
     }
   } catch (e) {
     if (seq !== metaSeq) return;
-    st.className = 'meta-status err'; st.textContent = e.message;
+    st.className = 'meta-status err'; st.textContent = translateError(e.message);
   } finally {
     if (seq === metaSeq) $('fetch-meta').disabled = false;
   }
   preview(d);
 }
 
-/** 讀取網頁後可以挑的圖片：網頁裡的圖片＋網頁截圖 */
+/** 讀取網頁後可以挑的圖片：網頁裏的圖片＋網頁截圖 */
 function renderCands(d) {
   const box = $('img-cands');
   if (!box) return;
   if (!d.auto.url) { box.hidden = true; return; }
   box.hidden = false;
-  box.innerHTML = `<span class="cand-label">從網頁挑一張，或用網頁截圖：</span>` +
-    d.cands.map((u, i) => `<button type="button" data-cand="${i}" aria-pressed="${d.picked === u}" aria-label="網頁圖片 ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></button>`).join('') +
-    `<button type="button" data-cand="shot" class="shot" aria-pressed="${d.picked === 'shot'}">📷<br>網頁截圖</button>`;
+  box.innerHTML = `<span class="cand-label">${t('從網頁挑一張，或用網頁截圖：')}</span>` +
+    d.cands.map((u, i) => `<button type="button" data-cand="${i}" aria-pressed="${d.picked === u}" aria-label="${lang === 'en' ? 'Website image' : '網頁圖片'} ${i + 1}"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></button>`).join('') +
+    `<button type="button" data-cand="shot" class="shot" aria-pressed="${d.picked === 'shot'}">📷<br>${t('網頁截圖')}</button>`;
   box.querySelectorAll('[data-cand]').forEach(b => b.onclick = () => pickImage(d, b.dataset.cand === 'shot' ? 'shot' : d.cands[+b.dataset.cand]));
 }
 
 let pickSeq = 0;
-/** 選一張圖：網頁預覽圖直接用；網頁裡的圖轉存到雲端硬碟；'shot' 產生網頁截圖 */
+/** 選一張圖：網頁預覽圖直接用；網頁裏的圖轉存到雲端硬碟；'shot' 產生網頁截圖 */
 async function pickImage(d, src) {
   const seq = ++pickSeq;
   const status = $('img-status');
@@ -805,7 +950,7 @@ async function pickImage(d, src) {
     if (src === d.auto.image && isHttps(src)) url = src;
     else {
       busy(true);
-      status.textContent = src === 'shot' ? '正在產生網頁截圖（約 5 秒）…' : '';
+      status.textContent = src === 'shot' ? t('正在產生網頁截圖（約 5 秒）…') : '';
       if (src !== 'shot' && /^https:/.test(src)) { d.image = src; preview(d); }
       if (src === 'shot') url = (await api('screenshot', { url: normUrl(d.url) })).url;
       else {
@@ -815,7 +960,7 @@ async function pickImage(d, src) {
     }
     if (seq !== pickSeq) return;
     d.image = url; d.auto.picked = url;
-    status.textContent = src === 'shot' ? '已產生網頁截圖' : '';
+    status.textContent = src === 'shot' ? t('已產生網頁截圖') : '';
   } catch (e) {
     if (seq !== pickSeq) return;
     d.picked = ''; status.textContent = '';
@@ -853,6 +998,7 @@ function syncImage(d) {
 function bindCardForm(d) {
   document.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => {
     d[el.dataset.k] = el.value;
+    if (el.dataset.k === 'button') d.buttonDefault = false;
     if (el.dataset.k === 'image') { inviteOff(d); d.picked = ''; renderCands(d); syncImage(d); }
     preview(d);
   }));
@@ -880,7 +1026,7 @@ function bindCardForm(d) {
 function imageBusy(d) {
   document.querySelectorAll('#send, #save, #save-send').forEach(b => { b.disabled = !!d.imagePending || !!d.submitting; });
   const status = $('img-status');
-  if (status && d.imagePending) status.textContent = '圖片處理中，請稍等…';
+  if (status && d.imagePending) status.textContent = t('圖片處理中，請稍等…');
 }
 
 async function uploadPicked(input, d) {
@@ -889,16 +1035,16 @@ async function uploadPicked(input, d) {
   if (!file) return;
   const status = $('img-status');
   d.imagePending = (d.imagePending || 0) + 1; imageBusy(d);
-  status.textContent = '上傳中…';
+  status.textContent = t('上傳中…');
   try {
     const dataUrl = await shrinkImage(file, 1200, 0.85);
     inviteOff(d);
     d.image = DEMO ? dataUrl : (await api('uploadImage', { data: dataUrl, mime: 'image/jpeg' })).url;
     d.picked = ''; renderCands(d);
     syncImage(d);
-    status.textContent = '已上傳';
+    status.textContent = t('已上傳');
     preview(d);
-  } catch (e) { status.textContent = ''; toast('上傳失敗：' + e.message); }
+  } catch (e) { status.textContent = ''; toast(t('上傳失敗：') + translateError(e.message)); }
   finally { d.imagePending--; imageBusy(d); }
 }
 
@@ -927,7 +1073,7 @@ const parseLocal = s => { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/.exec
 function fmtWhen(start, end) {
   const a = parseLocal(start), b = parseLocal(end);
   if (!a) return '';
-  const day = d => `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '/' : ''}${d.getMonth() + 1}/${d.getDate()}（${WEEK[d.getDay()]}）`;
+  const day = d => `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '/' : ''}${d.getMonth() + 1}/${d.getDate()}（${lang === 'en' ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()] : WEEK[d.getDay()]}）`;
   const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   let s = `${day(a)}${hm(a)}`;
   if (b && b > a) s += a.toDateString() === b.toDateString() ? `–${hm(b)}` : ` – ${day(b)}${hm(b)}`;
@@ -952,7 +1098,7 @@ function infoHtml(c) {
   if (!hasInfo(info)) return '';
   const topic = info.topic && info.topic !== c.title ? info.topic : '';
   return `<div class="info-box">${topic ? `<b class="info-topic">${esc(topic)}</b>` : ''}
-    ${infoRows(info).length ? `<dl>${infoRows(info).map(r => `<dt>${r.k}</dt><dd>${esc(r.v)}</dd>`).join('')}</dl>` : ''}</div>`;
+    ${infoRows(info).length ? `<dl>${infoRows(info).map(r => `<dt>${t(r.k)}</dt><dd>${esc(r.v)}</dd>`).join('')}</dl>` : ''}</div>`;
 }
 function infoFlex(c, t) {
   const info = c.info || {};
@@ -960,13 +1106,13 @@ function infoFlex(c, t) {
   const contents = [];
   if (info.topic && info.topic !== c.title) contents.push({ type: 'text', text: info.topic, weight: 'bold', size: 'md', color: t.ink, wrap: true });
   infoRows(info).forEach(r => contents.push({ type: 'box', layout: 'baseline', spacing: 'md', contents: [
-    { type: 'text', text: r.k, size: 'sm', color: t.muted, flex: 0 },
-    Object.assign({ type: 'text', text: r.v, size: 'sm', color: t.ink, wrap: true, flex: 1 }, r.uri ? { action: { type: 'uri', label: r.k, uri: r.uri }, decoration: 'underline' } : {}) ] }));
+    { type: 'text', text: translateText(r.k), size: 'sm', color: t.muted, flex: 0 },
+    Object.assign({ type: 'text', text: r.v, size: 'sm', color: t.ink, wrap: true, flex: 1 }, r.uri ? { action: { type: 'uri', label: translateText(r.k), uri: r.uri }, decoration: 'underline' } : {}) ] }));
   return { type: 'box', layout: 'vertical', margin: 'lg', spacing: 'sm', paddingAll: '12px', cornerRadius: '10px', backgroundColor: t.line, contents };
 }
 const cleanInfo = info => { const o = {}; INFO_KEYS.forEach(k => { const v = String((info || {})[k] || '').trim(); if (v) o[k] = v; }); return o; };
 
-/* ---------- 邀請卡：在瀏覽器裡用 canvas 畫，不需要 AI ---------- */
+/* ---------- 邀請卡：在瀏覽器裏用 canvas 畫，不需要 AI ---------- */
 let qrLib = null;
 function loadQr() {
   return qrLib || (qrLib = new Promise(res => {
@@ -1042,7 +1188,7 @@ function drawBody(c, o) {
     const vs = Math.round(o.vs * scale), vlh = Math.round(vs * 1.38), ls = Math.round(o.ls * scale);
     for (const r of rows) {
       if (o.stack) {
-        if (draw) { g.font = o.labelFont(ls); g.fillStyle = o.labelColor; g.textAlign = o.align; g.fillText(o.labelText ? o.labelText(r) : r.k, ax(), y + ls); }
+        if (draw) { g.font = o.labelFont(ls); g.fillStyle = o.labelColor; g.textAlign = o.align; g.fillText(o.labelText ? o.labelText(r) : translateText(r.k), ax(), y + ls); }
         y += Math.round(ls * 1.5);
         g.font = o.valueFont(vs);
         const lines = wrapText(g, r.v, o.w, 2);
@@ -1132,18 +1278,18 @@ function styleTicket(c) {
   const T = fitTopic(g, c.topic, s => `900 ${s}px ${c.SERIF}`, [84, 70, 60], W - M * 2);
   const lh = Math.round(T.size * 1.28), bandH = 150 + T.lines.length * lh + 50;
   g.fillStyle = t.btn; g.fillRect(0, 0, W, bandH);
-  g.textAlign = 'center'; g.fillStyle = t.notch; g.font = `600 38px ${c.SERIF}`; g.fillText('邀　請　函', W / 2, 112);
+  g.textAlign = 'center'; g.fillStyle = t.notch; g.font = `600 38px ${c.SERIF}`; g.fillText(translateText('邀　請　函'), W / 2, 112);
   g.fillRect(W / 2 - 185, 98, 64, 3); g.fillRect(W / 2 + 121, 98, 64, 3);
   g.fillStyle = t.paper; g.font = `900 ${T.size}px ${c.SERIF}`;
   T.lines.forEach((l, i) => g.fillText(l, W / 2, 150 + T.size + i * lh));
   g.fillStyle = t.paper; [0, W].forEach(x => { g.beginPath(); g.arc(x, bandH, 34, 0, Math.PI * 2); g.fill(); });
   g.strokeStyle = t.notch; g.lineWidth = 3; g.setLineDash([14, 12]); g.beginPath(); g.moveTo(56, bandH); g.lineTo(W - 56, bandH); g.stroke(); g.setLineDash([]);
   const qr = drawQr(c, W - M - 190, H - 70 - 190, 190, '#1E2130', '#fff');
-  g.textAlign = 'left'; g.fillStyle = t.ink; g.font = `700 34px ${c.SANS}`; g.fillText(qr ? '掃描 QR code 開啟網頁' : '誠摯邀請您', M, H - 150);
+  g.textAlign = 'left'; g.fillStyle = t.ink; g.font = `700 34px ${c.SANS}`; g.fillText(qr ? translateText('掃描 QR code 開啟網頁') : translateText('誠摯邀請您'), M, H - 150);
   if (c.host) { g.fillStyle = t.muted; g.font = `500 30px ${c.SANS}`; g.fillText(wrapText(g, '🔗 ' + c.host, W - M * 2 - 230, 1)[0] || '', M, H - 100); }
   drawBody(c, { x: M, w: W - M * 2, top: bandH + 60, bottom: H - 280, vs: 40, ls: 32, ds: 34, rowGap: 22, labelW: 132, gap: 28,
     valueFont: s => `500 ${s}px ${c.SANS}`, valueColor: t.ink, descFont: s => `500 ${s}px ${c.SANS}`, descColor: t.muted, align: 'left',
-    drawLabel: (r, x, y, lw, vs, ls) => { const mid = y + 0.67 * vs, h = Math.round(vs * 1.4); g.fillStyle = t.line; roundRect(g, x, mid - h / 2, lw, h, h / 2); g.fill(); g.fillStyle = t.ink; g.font = `700 ${ls}px ${c.SANS}`; g.textAlign = 'center'; g.fillText(r.k, x + lw / 2, mid + 0.36 * ls); } });
+    drawLabel: (r, x, y, lw, vs, ls) => { const mid = y + 0.67 * vs, h = Math.round(vs * 1.4); g.fillStyle = t.line; roundRect(g, x, mid - h / 2, lw, h, h / 2); g.fill(); g.fillStyle = t.ink; g.font = `700 ${ls}px ${c.SANS}`; g.textAlign = 'center'; g.fillText(translateText(r.k), x + lw / 2, mid + 0.36 * ls); } });
   g.strokeStyle = t.notch; g.lineWidth = 4; roundRect(g, 28, 28, W - 56, H - 56, 28); g.stroke();
 }
 
@@ -1169,10 +1315,10 @@ function styleElegant(c) {
   g.fillRect(W / 2 - 70, after - 0.75, 52, 1.5); g.fillRect(W / 2 + 18, after - 0.75, 52, 1.5);
   const qs = 150, qy = H - 96 - qs;
   const qr = drawQr(c, W / 2 - qs / 2, qy, qs, t.ink, '#ffffff');
-  if (qr) { g.fillStyle = t.muted; g.font = `500 24px ${c.SERIF}`; g.textAlign = 'center'; g.fillText('掃描開啟網頁', W / 2, qy - 18); }
+  if (qr) { g.fillStyle = t.muted; g.font = `500 24px ${c.SERIF}`; g.textAlign = 'center'; g.fillText(translateText('掃描開啟網頁'), W / 2, qy - 18); }
   drawBody(c, { x: 230, w: W - 460, top: after + 40, bottom: (qr ? qy - 60 : H - 120), vs: 38, ls: 30, ds: 32, rowGap: 20, labelW: 110, gap: 26, align: 'left',
     valueFont: s => `600 ${s}px ${c.SERIF}`, valueColor: t.ink, descFont: s => `500 ${s}px ${c.SERIF}`, descColor: t.muted,
-    drawLabel: (r, x, y, lw, vs, ls) => { const mid = y + 0.67 * vs; g.fillStyle = accent; g.font = `700 ${ls}px ${c.SERIF}`; g.textAlign = 'left'; g.fillText(r.k.split('').join(' '), x, mid + 0.36 * ls); g.fillRect(x + lw - 4, mid - ls * 0.45, 1.5, ls * 0.9); } });
+    drawLabel: (r, x, y, lw, vs, ls) => { const mid = y + 0.67 * vs; g.fillStyle = accent; g.font = `700 ${ls}px ${c.SERIF}`; g.textAlign = 'left'; g.fillText(lang === 'en' ? translateText(r.k) : r.k.split('').join(' '), x, mid + 0.36 * ls); g.fillRect(x + lw - 4, mid - ls * 0.45, 1.5, ls * 0.9); } });
 }
 
 function styleCute(c) {
@@ -1188,7 +1334,7 @@ function styleCute(c) {
   [[200, 60, 14], [1010, 300, 11], [940, 70, 9], [150, bandH - 80, 10], [1080, bandH - 90, 13]].forEach(([x, y, r], i) => star(g, x, y, r, rgba(t.paper, 0.55), i));
   balloon(g, 110, 150, 50, t.notch, rgba(t.paper, 0.8));
   balloon(g, 1085, 175, 44, mix(t.notch, '#ffffff', 0.35), rgba(t.paper, 0.8));
-  g.textAlign = 'center'; g.fillStyle = t.notch; g.font = `900 34px ${c.SANS}`; g.fillText('🎉 邀請你一起來 🎉', W / 2, 98);
+  g.textAlign = 'center'; g.fillStyle = t.notch; g.font = `900 34px ${c.SANS}`; g.fillText(translateText('🎉 邀請你一起來 🎉'), W / 2, 98);
   g.fillStyle = t.paper; g.font = `900 ${T.size}px ${c.SANS}`;
   T.lines.forEach((l, i) => g.fillText(l, W / 2, 140 + T.size + i * lh));
   const icons = { 時間: '🕒', 地點: '📍', 費用: '💰', 對象: '👥', 聯絡: '📞' };
@@ -1198,15 +1344,15 @@ function styleCute(c) {
   const qr = drawQr(c, qx, qy, qs, t.ink, '#ffffff', 0);
   cloudFace(g, 165, H - 165, 110, '#ffffff', t.ink, rgba(t.btn, 0.35));
   heart(g, 275, H - 265, 34, rgba(t.btn, 0.75)); heart(g, 310, H - 225, 22, rgba(t.notch, 0.9));
-  g.textAlign = 'left'; g.fillStyle = t.btn; g.font = `900 38px ${c.SANS}`; g.fillText('快來參加喔！', 300, H - 150);
-  g.fillStyle = t.muted; g.font = `700 26px ${c.SANS}`; g.fillText(qr ? '掃描 QR code 看更多 →' : (c.host || ''), 300, H - 105);
+  g.textAlign = 'left'; g.fillStyle = t.btn; g.font = `900 38px ${c.SANS}`; g.fillText(translateText('快來參加喔！'), 300, H - 150);
+  g.fillStyle = t.muted; g.font = `700 26px ${c.SANS}`; g.fillText(qr ? translateText('掃描 QR code 看更多 →') : (c.host || ''), 300, H - 105);
   drawBody(c, { x: M + 20, w: W - M * 2 - 40, top: bandH + 30, bottom: H - 300, vs: 38, ls: 30, ds: 32, rowGap: 22, labelW: 168, gap: 18,
     valueFont: s => `700 ${s}px ${c.SANS}`, valueColor: t.ink, descFont: s => `700 ${s}px ${c.SANS}`, descColor: t.muted, align: 'left',
     drawLabel: (r, x, y, lw, vs, ls, rowH) => {
       g.fillStyle = 'rgba(255,255,255,.88)'; roundRect(g, x - 22, y - 10, W - M * 2 + 4, rowH + 20, 28); g.fill();
       const mid = y + 0.67 * vs;
       g.font = `${Math.round(vs * 0.95)}px ${c.SANS}`; g.textAlign = 'left'; g.fillText(icons[r.k] || '⭐', x - 2, mid + vs * 0.34);
-      g.fillStyle = t.btn; g.font = `900 ${ls}px ${c.SANS}`; g.fillText(r.k, x + vs * 1.15, mid + 0.36 * ls);
+      g.fillStyle = t.btn; g.font = `900 ${ls}px ${c.SANS}`; g.fillText(translateText(r.k), x + vs * 1.15, mid + 0.36 * ls);
     } });
 }
 
@@ -1243,7 +1389,7 @@ function styleTech(c) {
     drawLabel: (r, x, y, lw, vs, ls, rowH) => {
       const mid = y + 0.67 * vs;
       g.fillStyle = accent; g.fillRect(x, mid - ls * 0.5, 5, ls);
-      g.font = `700 ${ls}px ${c.SANS}`; g.textAlign = 'left'; g.fillText(r.k, x + 18, mid + 0.36 * ls);
+      g.font = `700 ${ls}px ${c.SANS}`; g.textAlign = 'left'; g.fillText(translateText(r.k), x + 18, mid + 0.36 * ls);
       g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x, y + rowH + 14, W - M * 2, 1);
     } });
 }
@@ -1255,7 +1401,7 @@ async function drawInvite(d) {
   const url = normUrl(d.url);
   const c = {
     W: 1200, H: 1200, M: 90, t, url, host: hostOf(url),
-    topic: (info.topic || d.title || '').trim() || '邀請',
+    topic: (info.topic || d.title || '').trim() || translateText('邀請'),
     rows: infoRows(info), desc: (d.desc || '').trim(),
     SERIF: '"Noto Serif TC", "Songti TC", serif', SANS: '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif',
   };
@@ -1277,22 +1423,22 @@ function scheduleInvite(d, now) {
   inviteTimer = setTimeout(async () => {
     const seq = ++inviteSeq;
     try { const data = await drawInvite(d); if (seq === inviteSeq && d.invite) { d.inviteData = data; preview(d); } }
-    catch (e) { toast('邀請卡產生失敗：' + e.message); }
+    catch (e) { toast(t('邀請卡產生失敗：') + translateError(e.message)); }
   }, now ? 0 : 350);
 }
 function syncInvite(d) {
   const box = $('invite-box');
   if (!box) return;
   d.inviteStyle = INVITE_STYLES[d.inviteStyle] ? d.inviteStyle : savedStyle();
-  const chips = `<div class="inv-head"><b>邀請卡樣式</b><small>顏色用上方的「圖卡色調」，可以自由搭配</small></div>
-    <div class="inv-styles" role="radiogroup" aria-label="邀請卡樣式">${Object.entries(INVITE_STYLES).map(([id, s]) =>
-      `<button type="button" role="radio" aria-checked="${d.invite && d.inviteStyle === id}" data-style="${id}"><i aria-hidden="true">${s.icon}</i><span>${s.name}</span></button>`).join('')}</div>`;
+  const chips = `<div class="inv-head"><b>${t("邀請卡樣式")}</b><small>${t("顏色用上方的「圖卡色調」，可以自由搭配")}</small></div>
+    <div class="inv-styles" role="radiogroup" aria-label="${t("邀請卡樣式")}">${Object.entries(INVITE_STYLES).map(([id, s]) =>
+      `<button type="button" role="radio" aria-checked="${d.invite && d.inviteStyle === id}" data-style="${id}"><i aria-hidden="true">${s.icon}</i><span>${t(s.name)}</span></button>`).join('')}</div>`;
   box.innerHTML = chips + (d.invite
-    ? `<p class="help ok">✓ 已用「${INVITE_STYLES[d.inviteStyle].name}」邀請卡當圖卡的圖片。換樣式、換色調或修改資料，邀請卡都會跟著更新。</p>
-       <div class="btn-row"><button type="button" class="btn plain small" id="inv-view">看大圖／儲存</button><button type="button" class="btn plain small" id="inv-off">改回原本的圖片</button></div>`
-    : `<p class="help">點一種樣式，就會用上面的活動資訊、圖卡色調和網址 QR code，畫成一張正方形邀請卡，當作圖卡的圖片。</p>`);
+    ? `<p class="help ok">✓ ${lang === 'en' ? `Using the ${t(INVITE_STYLES[d.inviteStyle].name)} invitation as the card image. It updates when you change the style, colors, or details.` : `已用「${INVITE_STYLES[d.inviteStyle].name}」邀請卡當圖卡的圖片。換樣式、換色調或修改資料，邀請卡都會跟著更新。`}</p>
+       <div class="btn-row"><button type="button" class="btn plain small" id="inv-view">${t("看大圖／儲存")}</button><button type="button" class="btn plain small" id="inv-off">${t("改回原本的圖片")}</button></div>`
+    : `<p class="help">${t("點一種樣式，就會用上面的活動資訊、圖卡色調和網址 QR code，畫成一張正方形邀請卡，當作圖卡的圖片。")}</p>`);
   box.querySelectorAll('[data-style]').forEach(b => b.onclick = () => {
-    if (!hasInfo(d.info) && !d.title.trim()) { toast('請先填活動主題或標題'); return; }
+    if (!hasInfo(d.info) && !d.title.trim()) { toast(t('請先填活動主題或標題')); return; }
     const first = !d.invite;
     d.inviteStyle = b.dataset.style;
     try { localStorage.setItem(STYLE_KEY, d.inviteStyle); } catch (e) {}
@@ -1315,12 +1461,12 @@ async function finalizeInvite(d) {
   d.image = DEMO ? data : (await api('uploadImage', { data, mime: 'image/jpeg' })).url;
   d.ratio = '1:1'; d.invite = false; d.inviteData = '';
 }
-/** 全螢幕看圖：LINE 裡面長按儲存，其他瀏覽器可下載 */
+/** 全螢幕看圖：LINE 裏面長按儲存，其他瀏覽器可下載 */
 function showImage(src, name) {
   const v = document.createElement('div');
   v.className = 'viewer';
-  v.innerHTML = `<img src="${src}" alt="邀請卡"><p>${inLineApp() ? '長按圖片即可儲存或分享' : '長按圖片儲存，或按下載'}</p>
-    <div class="btn-row">${inLineApp() ? '' : `<a class="btn send" download="${esc(name)}" href="${src}">下載</a>`}<button type="button" class="btn plain">關閉</button></div>`;
+  v.innerHTML = `<img src="${src}" alt="${t('邀請卡')}"><p>${inLineApp() ? t('長按圖片即可儲存或分享') : t('長按圖片儲存，或按下載')}</p>
+    <div class="btn-row">${inLineApp() ? '' : `<a class="btn send" download="${esc(name)}" href="${src}">${t("下載")}</a>`}<button type="button" class="btn plain">${t("關閉")}</button></div>`;
   v.querySelector('button').onclick = () => v.remove();
   document.body.append(v);
 }
@@ -1331,20 +1477,20 @@ function preview(d) {
   $('pv').innerHTML = ticket({ ...d, url, title: d.title.trim(), image: inv ? d.inviteData : d.image, ratio: inv ? '1:1' : d.ratio }, fakeButtons(d));
 }
 
-const toPayload = d => ({ url: normUrl(d.url), title: d.title.trim(), desc: d.desc.trim(), image: d.image, icon: d.icon, button: d.button.trim() || '開啟網頁', install: !!d.install, external: !!d.external, theme: d.theme, info: cleanInfo(d.info), ratio: d.ratio === '1:1' ? '1:1' : '1.91:1' });
+const toPayload = d => ({ url: normUrl(d.url), title: d.title.trim(), desc: d.desc.trim(), image: d.image, icon: d.icon, button: d.button.trim() || t('開啟網頁'), install: !!d.install, external: !!d.external, theme: d.theme, info: cleanInfo(d.info), ratio: d.ratio === '1:1' ? '1:1' : '1.91:1' });
 /** 檢查必填；有問題回傳要提示的文字 */
 function formProblem(d) {
-  if (d.imagePending) return '圖片處理中，請稍等';
-  if (!normUrl(d.url)) { document.querySelector('[data-k=url]').focus(); return '請先貼上網址'; }
-  if (!d.title.trim()) { document.querySelector('[data-k=title]').focus(); return '請填標題'; }
-  if (/^data:/.test(d.image)) return '圖片還沒上傳完成，請稍等';
+  if (d.imagePending) return t('圖片處理中，請稍等');
+  if (!normUrl(d.url)) { document.querySelector('[data-k=url]').focus(); return t('請先貼上網址'); }
+  if (!d.title.trim()) { document.querySelector('[data-k=title]').focus(); return t('請填標題'); }
+  if (/^data:/.test(d.image)) return t('圖片還沒上傳完成，請稍等');
   return '';
 }
 /** 在 LINE 外面發送到群組，要先登入 LINE；先把填好的內容存起來 */
 function needLogin(d) {
   if (DEMO || !LIFF_READY || liff.isLoggedIn()) return false;
   if (d) try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...d, inviteData: '' })); } catch (e) {}
-  toast('發送到群組前需要登入 LINE 一次');
+  toast(t('發送到群組前需要登入 LINE 一次'));
   setTimeout(() => liff.login({ redirectUri: location.href }), 600);
   return true;
 }
@@ -1359,16 +1505,16 @@ async function createAndSend() {
   const p = formProblem(draft); if (p) { toast(p); return; }
   if (needLogin(draft)) return;
   const btn = $('send');
-  draft.submitting = true; btn.disabled = true; btn.textContent = '建立中';
+  draft.submitting = true; btn.disabled = true; btn.textContent = t('建立中');
   try {
     await finalizeInvite(draft);
     const { card } = await api('createCard', { card: toPayload(draft) });
-    btn.textContent = '選擇群組';
+    btn.textContent = t('選擇群組');
     if (await share(card)) await api('markSent', { cardId: card.id }).catch(() => {});
     draft = blankDraft();
     await refreshCards();
     TAB = 'sent'; go({ view: 'detail', id: card.id });
-  } catch (e) { draft.submitting = false; toast(e.message); imageBusy(draft); btn.textContent = '發送到 LINE 群組'; }
+  } catch (e) { draft.submitting = false; toast(e.message); imageBusy(draft); btn.textContent = t('發送到 LINE 群組'); }
 }
 
 /* ---------- 我的圖卡 ---------- */
@@ -1377,11 +1523,11 @@ function renderSent() {
   const panel = $('panel');
   if (!CARDS.length && !LOADED) { panel.innerHTML = loading(); return; }
   if (!CARDS.length) {
-    panel.innerHTML = `<div class="empty"><p>還沒有建立過圖卡。</p><button class="btn send" id="go-new">建立第一張圖卡</button></div>`;
+    panel.innerHTML = `<div class="empty"><p>${t("還沒有建立過圖卡。")}</p><button class="btn send" id="go-new">${t("建立第一張圖卡")}</button></div>`;
     $('go-new').onclick = () => { TAB = 'new'; render(); };
     return;
   }
-  panel.innerHTML = `${CARDS.length > 5 ? `<input class="search" id="q" type="search" placeholder="搜尋標題或網址" value="${esc(QUERY)}">` : ''}<div class="stubs" id="stubs"></div>`;
+  panel.innerHTML = `${CARDS.length > 5 ? `<input class="search" id="q" type="search" placeholder="${t("搜尋標題或網址")}" value="${esc(QUERY)}">` : ''}<div class="stubs" id="stubs"></div>`;
   const draw = () => {
     const q = QUERY.trim().toLowerCase();
     const list = CARDS.filter(c => !q || (c.title + ' ' + c.url).toLowerCase().includes(q));
@@ -1391,11 +1537,11 @@ function renderSent() {
         ${isHttps(c.image) ? `<img class="thumb" src="${esc(c.image)}" alt="" loading="lazy">` : `<span class="thumb" style="background:${t.btn}" aria-hidden="true">${esc(c.title.charAt(0))}</span>`}
         <div class="info">
           <div class="t">${esc(c.title)}</div>
-          <div class="d">${esc(hostOf(c.url))}${ME.isAdmin && !c.mine && c.creator ? `　由 ${esc(c.creator)} 建立` : ''}</div>
-          ${c.sent ? `<span class="state">發送 ${c.sent} 次・${esc(c.last)}</span>` : '<span class="state none">還沒發送</span>'}
+          <div class="d">${esc(hostOf(c.url))}${ME.isAdmin && !c.mine && c.creator ? `　${lang === 'en' ? 'Created by' : '由'} ${esc(c.creator)}${lang === 'en' ? '' : ' 建立'}` : ''}</div>
+          ${c.sent ? `<span class="state">${lang === 'en' ? `Sent ${c.sent} times` : `發送 ${c.sent} 次`}・${esc(c.last)}</span>` : `<span class="state none">${translateText('還沒發送')}</span>`}
         </div>
       </button>`;
-    }).join('') : '<p class="empty">找不到符合的圖卡。</p>';
+    }).join('') : `<p class="empty">${translateText('找不到符合的圖卡。')}</p>`;
     $('stubs').querySelectorAll('[data-open]').forEach(b => b.onclick = () => go({ view: 'detail', id: b.dataset.open }));
   };
   draw();
@@ -1407,44 +1553,44 @@ function renderDetail(id) {
   if (!c) { ROUTE = { view: 'tabs' }; TAB = 'sent'; return render(); }
   view(`
     ${topBar()}
-    <div class="subbar"><button class="back" id="back">← 我的圖卡</button></div>
+    <div class="subbar"><button class="back" id="back">← ${t("我的圖卡")}</button></div>
     ${ticket(c, fakeButtons(c))}
     <div class="facts">
-      <div class="fact"><small>發送次數</small><span>${c.sent} 次</span></div>
-      <div class="fact"><small>最後發送</small><span>${esc(c.last || '還沒發送')}</span></div>
-      <div class="fact wide"><small>網址</small><span><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.url)}</a></span></div>
-      <div class="fact wide"><small>建立</small><span>${esc(c.created)}${c.creator ? `　${esc(c.creator)}` : ''}</span></div>
+      <div class="fact"><small>${t("發送次數")}</small><span>${c.sent} ${lang === 'en' ? 'times' : '次'}</span></div>
+      <div class="fact"><small>${t("最後發送")}</small><span>${esc(c.last || t('還沒發送'))}</span></div>
+      <div class="fact wide"><small>${t("網址")}</small><span><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.url)}</a></span></div>
+      <div class="fact wide"><small>${t("建立")}</small><span>${esc(c.created)}${c.creator ? `　${esc(c.creator)}` : ''}</span></div>
     </div>
-    <p class="note">修改後，之前發到群組的圖卡畫面不會改變，但其轉傳連結會使用最新內容；再發送也會使用最新內容。</p>
-    <div class="btn-row"><button class="btn plain" id="edit">編輯</button><button class="btn plain" id="copy">複製網址</button></div>
-    <button class="btn cancel" id="del" style="margin-top:10px">刪除這張圖卡</button>
-    <div class="dock"><div class="inner"><button class="btn send" id="resend">${c.sent ? '再發送到 LINE 群組' : '發送到 LINE 群組'}</button></div></div>`);
+    <p class="note">${t("修改後，之前發到群組的圖卡畫面不會改變，但其轉傳連結會使用最新內容；再發送也會使用最新內容。")}</p>
+    <div class="btn-row"><button class="btn plain" id="edit">${t("編輯")}</button><button class="btn plain" id="copy">${t('copyUrl')}</button></div>
+    <button class="btn cancel" id="del" style="margin-top:10px">${t("刪除這張圖卡")}</button>
+    <div class="dock"><div class="inner"><button class="btn send" id="resend">${c.sent ? t('再發送到 LINE 群組') : t('發送到 LINE 群組')}</button></div></div>`);
   $('back').onclick = () => { TAB = 'sent'; go({ view: 'tabs' }); };
   $('edit').onclick = () => go({ view: 'edit', id });
-  $('copy').onclick = () => copyText(c.url, '已複製網址');
+  $('copy').onclick = () => copyText(c.url, t('copiedUrl'));
   $('resend').onclick = async () => {
     if (needLogin(null)) return;
     if (await share(c)) {
       try { const r = await api('markSent', { cardId: id }); Object.assign(c, r.card); writeCache(); renderDetail(id); } catch (e) {}
     }
   };
-  $('del').onclick = () => armThen($('del'), '確定刪除？再按一次', async () => {
+  $('del').onclick = () => armThen($('del'), t('確定刪除？再按一次'), async () => {
     await api('deleteCards', { cardIds: [id] });
     CARDS = CARDS.filter(x => x.id !== id); writeCache();
-    toast('已刪除圖卡紀錄（群組裡已發的圖卡不受影響）');
+    toast(t('已刪除圖卡紀錄（群組裏已發的圖卡不受影響）'));
     TAB = 'sent'; go({ view: 'tabs' });
   });
 }
 
-function renderEdit(id) {
+function renderEdit(id, preserve = false) {
   const c = CARDS.find(x => x.id === id);
   if (!c) { ROUTE = { view: 'tabs' }; return render(); }
-  EDIT = { ...blankDraft(), ...c, info: { ...(c.info || {}) }, auto: { url: normUrl(c.url) } };
+  EDIT = preserve && EDIT ? EDIT : { ...blankDraft(), ...c, buttonDefault: false, info: { ...(c.info || {}) }, auto: { url: normUrl(c.url) } };
   view(`
     ${topBar()}
-    <div class="subbar"><button class="back" id="back">← 取消</button><b>編輯圖卡</b></div>
+    <div class="subbar"><button class="back" id="back">← ${t('取消')}</button><b>${t("編輯圖卡")}</b></div>
     ${cardForm(EDIT)}
-    <div class="dock"><div class="inner two"><button class="btn plain" id="save">儲存</button><button class="btn send" id="save-send">儲存並發送</button></div></div>`);
+    <div class="dock"><div class="inner two"><button class="btn plain" id="save">${t("儲存")}</button><button class="btn send" id="save-send">${t("儲存並發送")}</button></div></div>`);
   bindCardForm(EDIT);
   $('back').onclick = () => go({ view: 'detail', id });
   const save = async send => {
@@ -1456,7 +1602,7 @@ function renderEdit(id) {
       const { card } = await api('updateCard', { cardId: id, card: toPayload(EDIT) });
       Object.assign(c, card);
       if (send && await share(c)) Object.assign(c, (await api('markSent', { cardId: id })).card);
-      writeCache(); toast('已儲存'); go({ view: 'detail', id });
+      writeCache(); toast(t('已儲存')); go({ view: 'detail', id });
     } catch (e) { EDIT.submitting = false; toast(e.message); imageBusy(EDIT); }
   };
   $('save').onclick = () => save(false);
@@ -1472,7 +1618,7 @@ const TOUR_STEPS = [
   { since: 1, tab: 'new', target: () => q1('#url-group'), title: '貼上網址',
     text: '先貼上要分享的網址。平台會自動讀取網頁的標題、說明和預覽圖，幫你填好。' },
   { since: 1, tab: 'new', target: () => q1('.pv-panel'), title: '圖卡預覽',
-    text: '群組裡的人看到的就是這張圖卡：上面是網頁的預覽圖，下面有按鈕。每改一個欄位，預覽會立刻更新。' },
+    text: '群組裏的人看到的就是這張圖卡：上面是網頁的預覽圖，下面有按鈕。每改一個欄位，預覽會立刻更新。' },
   { since: 1, tab: 'new', target: () => q1('.tone-pick'), title: '圖卡色調',
     text: '挑一種顏色，按鈕和色帶會跟著換。也可以按「隨機換一個」。' },
   { since: 1, tab: 'new', target: () => q1('[data-k=desc]') && q1('[data-k=desc]').closest('.group'), title: '標題與想說的話',
@@ -1484,11 +1630,11 @@ const TOUR_STEPS = [
   { since: 1, tab: 'new', target: () => q1('#btn-group'), title: '按鈕',
     text: '「開啟網頁」的文字可以改。「加到手機主畫面」會用手機瀏覽器打開，並一步步教大家把網站放到主畫面，以後像 App 一樣一點就開。' },
   { since: 1, tab: 'new', target: () => q1('#send'), title: '發送到 LINE 群組',
-    text: '填好後按這裡，從 LINE 的選單勾選群組或朋友，可以一次發給好幾個。圖卡上也有「轉傳」連結，大家可以再轉給別的群組。' },
+    text: '填好後按這裏，從 LINE 的選單勾選群組或朋友，可以一次發給好幾個。圖卡上也有「轉傳」連結，大家可以再轉給別的群組。' },
   { since: 1, tab: 'new', target: () => q1('[data-tab=sent]'), title: '我的圖卡',
-    text: '發過的圖卡都記在這裡，可以看發送次數、再發送一次、編輯或刪除。' },
+    text: '發過的圖卡都記在這裏，可以看發送次數、再發送一次、編輯或刪除。' },
   { since: 1, tab: 'new', target: () => q1('#install-link'), title: '安裝到手機桌面',
-    text: '點這裡可以把這個平台裝到手機桌面，以後一點就開。' },
+    text: '點這裏可以把這個平台裝到手機桌面，以後一點就開。' },
   { since: 1, tab: 'new', target: () => q1('#help'), title: '隨時重看教學',
     text: '忘記怎麼用時，按這個「?」再看一次。' },
 ];
@@ -1501,7 +1647,7 @@ function maybeStartTour() {
   if (seen >= TOUR_VERSION) return;
   markTour();
   const fresh = TOUR_STEPS.filter(s => s.since > seen);
-  if (fresh.length) notice(`新功能：${fresh.map(s => s.title).join('、')}`, '看介紹', () => startTour(fresh));
+  if (fresh.length) notice(`${t('新功能')}：${fresh.map(s => t(s.title)).join(lang === 'en' ? ', ' : '、')}`, t('看介紹'), () => startTour(fresh));
 }
 function notice(text, action, fn) {
   const n = $('notice');
@@ -1524,7 +1670,7 @@ function startTour(steps) {
     <div class="tour-bubble" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
       <div class="tour-head"><h2 id="tour-title"></h2><span class="tour-count"></span></div>
       <p id="tour-text"></p>
-      <div class="tour-btns"><button type="button" class="tour-skip">跳過</button><button type="button" class="tour-prev">上一步</button><button type="button" class="tour-next">下一步</button></div>
+      <div class="tour-btns"><button type="button" class="tour-skip">${t("跳過")}</button><button type="button" class="tour-prev">${t("上一步")}</button><button type="button" class="tour-next">${t("下一步")}</button></div>
     </div>`;
   document.body.append(el);
   TOUR = { el, steps, i: -1, from: TAB };
@@ -1552,11 +1698,11 @@ async function tourGo(i, dir) {
   if (!el) return tourGo(i + dir, dir);
   t.i = i; t.target = el;
   el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
-  t.el.querySelector('#tour-title').textContent = s.title;
-  t.el.querySelector('#tour-text').textContent = s.text;
+  t.el.querySelector('#tour-title').textContent = translateText(s.title);
+  t.el.querySelector('#tour-text').textContent = translateText(s.text);
   t.el.querySelector('.tour-count').textContent = `${i + 1} / ${t.steps.length}`;
   t.el.querySelector('.tour-prev').disabled = i === 0;
-  t.el.querySelector('.tour-next').textContent = i === t.steps.length - 1 ? '完成' : '下一步';
+  t.el.querySelector('.tour-next').textContent = i === t.steps.length - 1 ? translateText('完成') : translateText('下一步');
   placeTour();
   await sleep(reducedMotion() ? 0 : 380);
   placeTour();
@@ -1597,38 +1743,38 @@ function endTour() {
 
 /* ================= 發送到群組 ================= */
 async function share(c) {
-  if (DEMO) { console.log(JSON.stringify(buildFlex(c))); toast('預覽模式：正式版會在這裡跳出群組選單'); return false; }
+  if (DEMO) { console.log(JSON.stringify(buildFlex(c))); toast(t('預覽模式：正式版會在這裏跳出群組選單')); return false; }
   await READY;
-  if (!liff.isLoggedIn()) { toast('發送到群組前需要登入 LINE 一次'); setTimeout(() => liff.login({ redirectUri: location.href }), 600); return false; }
-  if (!liff.isApiAvailable('shareTargetPicker')) { toast('無法開啟群組選單，請確認 LIFF 已開啟 Share target picker'); return false; }
+  if (!liff.isLoggedIn()) { toast(t('發送到群組前需要登入 LINE 一次')); setTimeout(() => liff.login({ redirectUri: location.href }), 600); return false; }
+  if (!liff.isApiAvailable('shareTargetPicker')) { toast(t('無法開啟群組選單，請確認 LIFF 已開啟 Share target picker')); return false; }
   try {
     const res = await liff.shareTargetPicker([buildFlex(c)], { isMultiple: true });
-    toast(res ? '已發送到群組' : '已取消發送');
+    toast(res ? t('已發送到群組') : t('已取消發送'));
     return !!res;
-  } catch (e) { toast('發送失敗：' + e.message); return false; }
+  } catch (e) { toast(t('發送失敗：') + translateError(e.message)); return false; }
 }
 
-/* ================= 群組裡的圖卡（Flex Message） ================= */
+/* ================= 群組裏的圖卡（Flex Message） ================= */
 function buildFlex(c) {
   const t = themeOf(c);
   const open = openUrl(c);
   const body = [];
   const host = hostOf(c.url);
   if (host) body.push({ type: 'text', text: '🔗 ' + host, size: 'xs', color: t.muted, wrap: true });
-  body.push({ type: 'text', text: c.title, weight: 'bold', size: 'xl', wrap: true, color: t.ink, margin: host ? 'sm' : 'none', action: { type: 'uri', label: '開啟網頁', uri: open } });
+  body.push({ type: 'text', text: c.title, weight: 'bold', size: 'xl', wrap: true, color: t.ink, margin: host ? 'sm' : 'none', action: { type: 'uri', label: translateText('開啟網頁'), uri: open } });
   if (c.desc) body.push({ type: 'text', text: c.desc, size: 'sm', color: t.muted, wrap: true, margin: 'md' });
   const infoBox = infoFlex(c, t);
   if (infoBox) body.push(infoBox);
 
   // 兩個按鈕同樣寬度、上下對齊
   const footer = [
-    { type: 'button', style: 'primary', color: t.btn, height: 'sm', action: { type: 'uri', label: String(c.button || '開啟網頁').slice(0, 20), uri: open } },
+    { type: 'button', style: 'primary', color: t.btn, height: 'sm', action: { type: 'uri', label: String(c.button || translateText('開啟網頁')).slice(0, 20), uri: open } },
   ];
   if (c.install) footer.push({ type: 'button', style: 'secondary', color: t.line, height: 'sm', margin: 'sm',
-    action: { type: 'uri', label: '📲 加到手機主畫面', uri: addUrl(c) } });
+    action: { type: 'uri', label: translateText('lineInstall'), uri: addUrl(c) } });
   // LINE 不一定能長按轉傳這類圖卡，所以附一個轉傳連結
   footer.push({ type: 'button', style: 'link', height: 'sm', color: t.muted, margin: 'xs',
-    action: { type: 'uri', label: '轉傳給其他群組或朋友', uri: shareUrl(c.id) } });
+    action: { type: 'uri', label: translateText('lineShare'), uri: shareUrl(c.id) } });
 
   const bubble = {
     type: 'bubble',
