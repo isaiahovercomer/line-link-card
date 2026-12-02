@@ -68,7 +68,7 @@
   .subbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 0 14px; }
   .back { background: none; border: 0; padding: 6px 0; font-size: 16px; color: var(--ink-2); cursor: pointer; }
 
-  /* ---------- 圖卡預覽（跟群組裡看到的一樣） ---------- */
+  /* ---------- 圖卡預覽（跟群組裏看到的一樣） ---------- */
   .ticket { position: relative; background: var(--paper); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); border-top: 6px solid var(--line); }
   .ticket .hero { width: 100%; aspect-ratio: 1.91 / 1; object-fit: cover; display: block; background: var(--rule); }
   .ticket .hero.square { aspect-ratio: 1 / 1; }
@@ -307,7 +307,7 @@ const CHANGELOG = [
   ['1.4.0', '2026/11/11', '活動資訊（主題、時間、地點、費用、對象、聯絡人）顯示在圖卡上，可一鍵產生邀請卡'],
   ['1.3.0', '2026/11/10', '平台換上淡霧藍配色'],
   ['1.2.1', '2026/11/10', '修正使用教學的文字有時顯示不出來'],
-  ['1.2.0', '2026/11/10', '網頁沒有預覽圖時，自動用網頁裡的圖片或網頁截圖'],
+  ['1.2.0', '2026/11/10', '網頁沒有預覽圖時，自動用網頁裏的圖片或網頁截圖'],
   ['1.1.0', '2026/11/10', '圖卡兩個按鈕統一版面；新的平台圖示'],
   ['1.0.0', '2026/11/10', '正式上線'],
 ];
@@ -551,7 +551,7 @@ function addFlow() {
       <h1>${esc(title)}</h1>
       <p class="domain">${esc(hostOf(url))}</p>
       <p class="muted">把這個網站加到手機主畫面，以後像 App 一樣一點就開。</p>
-      ${inLineApp() ? `<p class="warn">現在是在 LINE 裡面開啟，沒辦法加到主畫面。請點右上角「⋯」，選「<b>用預設瀏覽器開啟</b>」，或按下面的「前往網站」。</p>` : ''}
+      ${inLineApp() ? `<p class="warn">現在是在 LINE 裏面開啟，沒辦法加到主畫面。請點右上角「⋯」，選「<b>用預設瀏覽器開啟</b>」，或按下面的「前往網站」。</p>` : ''}
       <div class="os-switch" role="group" aria-label="手機系統">
         <button type="button" data-os="ios" aria-pressed="${os === 'ios'}">iPhone</button>
         <button type="button" data-os="android" aria-pressed="${os === 'android'}">Android</button>
@@ -713,7 +713,7 @@ function cardForm(d) {
   const f = (k, label, attrs = '', help = '') => `<label class="field"><span>${label}</span><input data-k="${k}" value="${esc(d[k])}" ${attrs}>${help ? `<div class="help">${help}</div>` : ''}</label>`;
   return `
     <section class="pv-panel" aria-label="圖卡預覽">
-      <div class="pv-label"><span class="tag">圖卡預覽</span><small>群組裡的人會看到這張圖卡</small></div>
+      <div class="pv-label"><span class="tag">圖卡預覽</span><small>群組裏的人會看到這張圖卡</small></div>
       <div id="pv"></div>
       <div class="tone-pick">
         <div class="tone-head"><h3>圖卡色調</h3><button type="button" class="btn plain small" id="tone-random">隨機換一個</button></div>
@@ -753,12 +753,12 @@ function cardForm(d) {
         <span class="help" id="img-status"></span>
       </div>
       <input class="img-url" data-k="image" type="url" inputmode="url" value="${esc(/^data:/.test(d.image) ? '' : d.image)}" placeholder="或貼上圖片網址 https://">
-      <div class="help">讀取網址後會自動帶入網頁的預覽圖；沒有的話會從網頁裡找圖片，或自動產生網頁截圖。也可以自己上傳（建議橫式，約 1200×630）。</div>
+      <div class="help">讀取網址後會自動帶入網頁的預覽圖；沒有的話會從網頁裏找圖片，或自動產生網頁截圖。也可以自己上傳（建議橫式，約 1200×630）。</div>
     </div>
     <div class="group" id="btn-group"><h2>按鈕</h2>
       ${f('button', '按鈕文字', 'maxlength="20" placeholder="開啟網頁"')}
       <label class="switch"><input type="checkbox" data-c="install" ${d.install ? 'checked' : ''}><span><b>加上「加到手機主畫面」按鈕</b><small>點了會用手機瀏覽器打開，並一步步教怎麼把網站放到主畫面。</small></span></label>
-      <label class="switch"><input type="checkbox" data-c="external" ${d.external ? 'checked' : ''}><span><b>用手機的瀏覽器開啟網頁</b><small>建議勾選。不勾的話會在 LINE 裡面開，無法加到主畫面，也不會記住網站的登入或設定。</small></span></label>
+      <label class="switch"><input type="checkbox" data-c="external" ${d.external ? 'checked' : ''}><span><b>用手機的瀏覽器開啟網頁</b><small>建議勾選。不勾的話會在 LINE 裏面開，無法加到主畫面，也不會記住網站的登入或設定。</small></span></label>
     </div>`;
 }
 
@@ -789,10 +789,10 @@ async function loadMeta(d, force) {
     const got = [meta.title && '標題', meta.desc && '說明', meta.image && '預覽圖'].filter(Boolean);
     st.className = 'meta-status ok';
     st.textContent = got.length ? `已帶入網頁的${got.join('、')}，可以再修改。` : '這個網頁沒有提供標題和說明，請自己填寫。';
-    // 預覽圖：網頁的預覽圖 → 網頁裡的第一張圖 → 網頁截圖
+    // 預覽圖：網頁的預覽圖 → 網頁裏的第一張圖 → 網頁截圖
     if (autoImg) {
       if (meta.image) pickImage(d, meta.image);
-      else if (d.cands.length) { st.textContent += ' 網頁沒有預覽圖，先用網頁裡的圖片，也可以在下面換一張。'; pickImage(d, d.cands[0]); }
+      else if (d.cands.length) { st.textContent += ' 網頁沒有預覽圖，先用網頁裏的圖片，也可以在下面換一張。'; pickImage(d, d.cands[0]); }
       else { st.textContent += ' 網頁沒有圖片，自動用網頁截圖當預覽圖。'; pickImage(d, 'shot'); }
     }
   } catch (e) {
@@ -804,7 +804,7 @@ async function loadMeta(d, force) {
   preview(d);
 }
 
-/** 讀取網頁後可以挑的圖片：網頁裡的圖片＋網頁截圖 */
+/** 讀取網頁後可以挑的圖片：網頁裏的圖片＋網頁截圖 */
 function renderCands(d) {
   const box = $('img-cands');
   if (!box) return;
@@ -817,7 +817,7 @@ function renderCands(d) {
 }
 
 let pickSeq = 0;
-/** 選一張圖：網頁預覽圖直接用；網頁裡的圖轉存到雲端硬碟；'shot' 產生網頁截圖 */
+/** 選一張圖：網頁預覽圖直接用；網頁裏的圖轉存到雲端硬碟；'shot' 產生網頁截圖 */
 async function pickImage(d, src) {
   const seq = ++pickSeq;
   const status = $('img-status');
@@ -992,7 +992,7 @@ function infoFlex(c, t) {
 }
 const cleanInfo = info => { const o = {}; INFO_KEYS.forEach(k => { const v = String((info || {})[k] || '').trim(); if (v) o[k] = v; }); return o; };
 
-/* ---------- 邀請卡：在瀏覽器裡用 canvas 畫，不需要 AI ---------- */
+/* ---------- 邀請卡：在瀏覽器裏用 canvas 畫，不需要 AI ---------- */
 let qrLib = null;
 function loadQr() {
   return qrLib || (qrLib = new Promise(res => {
@@ -1341,7 +1341,7 @@ async function finalizeInvite(d) {
   d.image = DEMO ? data : (await api('uploadImage', { data, mime: 'image/jpeg' })).url;
   d.ratio = '1:1'; d.invite = false; d.inviteData = '';
 }
-/** 全螢幕看圖：LINE 裡面長按儲存，其他瀏覽器可下載 */
+/** 全螢幕看圖：LINE 裏面長按儲存，其他瀏覽器可下載 */
 function showImage(src, name) {
   const v = document.createElement('div');
   v.className = 'viewer';
@@ -1457,7 +1457,7 @@ function renderDetail(id) {
   $('del').onclick = () => armThen($('del'), '確定刪除？再按一次', async () => {
     await api('deleteCards', { cardIds: [id] });
     CARDS = CARDS.filter(x => x.id !== id); writeCache();
-    toast('已刪除圖卡紀錄（群組裡已發的圖卡不受影響）');
+    toast('已刪除圖卡紀錄（群組裏已發的圖卡不受影響）');
     TAB = 'sent'; go({ view: 'tabs' });
   });
 }
@@ -1498,7 +1498,7 @@ const TOUR_STEPS = [
   { since: 1, tab: 'new', target: () => q1('#url-group'), title: '貼上網址',
     text: '先貼上要分享的網址。平台會自動讀取網頁的標題、說明和預覽圖，幫你填好。' },
   { since: 1, tab: 'new', target: () => q1('.pv-panel'), title: '圖卡預覽',
-    text: '群組裡的人看到的就是這張圖卡：上面是網頁的預覽圖，下面有按鈕。每改一個欄位，預覽會立刻更新。' },
+    text: '群組裏的人看到的就是這張圖卡：上面是網頁的預覽圖，下面有按鈕。每改一個欄位，預覽會立刻更新。' },
   { since: 1, tab: 'new', target: () => q1('.tone-pick'), title: '圖卡色調',
     text: '挑一種顏色，按鈕和色帶會跟著換。也可以按「隨機換一個」。' },
   { since: 1, tab: 'new', target: () => q1('[data-k=desc]') && q1('[data-k=desc]').closest('.group'), title: '標題與想說的話',
@@ -1510,11 +1510,11 @@ const TOUR_STEPS = [
   { since: 1, tab: 'new', target: () => q1('#btn-group'), title: '按鈕',
     text: '「開啟網頁」的文字可以改。「加到手機主畫面」會用手機瀏覽器打開，並一步步教大家把網站放到主畫面，以後像 App 一樣一點就開。' },
   { since: 1, tab: 'new', target: () => q1('#send'), title: '發送到 LINE 群組',
-    text: '填好後按這裡，從 LINE 的選單勾選群組或朋友，可以一次發給好幾個。圖卡上也有「轉傳」連結，大家可以再轉給別的群組。' },
+    text: '填好後按這裏，從 LINE 的選單勾選群組或朋友，可以一次發給好幾個。圖卡上也有「轉傳」連結，大家可以再轉給別的群組。' },
   { since: 1, tab: 'new', target: () => q1('[data-tab=sent]'), title: '我的圖卡',
-    text: '發過的圖卡都記在這裡，可以看發送次數、再發送一次、編輯或刪除。' },
+    text: '發過的圖卡都記在這裏，可以看發送次數、再發送一次、編輯或刪除。' },
   { since: 1, tab: 'new', target: () => q1('#install-link'), title: '安裝到手機桌面',
-    text: '點這裡可以把這個平台裝到手機桌面，以後一點就開。' },
+    text: '點這裏可以把這個平台裝到手機桌面，以後一點就開。' },
   { since: 1, tab: 'new', target: () => q1('#help'), title: '隨時重看教學',
     text: '忘記怎麼用時，按這個「?」再看一次。' },
 ];
@@ -1623,7 +1623,7 @@ function endTour() {
 
 /* ================= 發送到群組 ================= */
 async function share(c) {
-  if (DEMO) { console.log(JSON.stringify(buildFlex(c))); toast('預覽模式：正式版會在這裡跳出群組選單'); return false; }
+  if (DEMO) { console.log(JSON.stringify(buildFlex(c))); toast('預覽模式：正式版會在這裏跳出群組選單'); return false; }
   await READY;
   if (!liff.isLoggedIn()) { toast('發送到群組前需要登入 LINE 一次'); setTimeout(() => liff.login({ redirectUri: location.href }), 600); return false; }
   if (!liff.isApiAvailable('shareTargetPicker')) { toast('無法開啟群組選單，請確認 LIFF 已開啟 Share target picker'); return false; }
@@ -1634,7 +1634,7 @@ async function share(c) {
   } catch (e) { toast('發送失敗：' + e.message); return false; }
 }
 
-/* ================= 群組裡的圖卡（Flex Message） ================= */
+/* ================= 群組裏的圖卡（Flex Message） ================= */
 function buildFlex(c) {
   const t = themeOf(c);
   const open = openUrl(c);
