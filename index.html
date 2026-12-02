@@ -37,6 +37,11 @@
     --line: #385A7C; --line-dark: #2C4E6C; --on-line: #F4F8FC;
     --chrome: #D3DEE8; --chrome-fg: #1F2A33; --chrome-muted: #385A7C;
     --stamp: #B03A2E;
+    --color-primary: #385A7C; --color-secondary: #E2EAF2;
+    --color-danger: #B03A2E; --color-neutral: #55616C;
+    --radius-sm: 10px; --radius-md: 14px; --radius-lg: 20px;
+    --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;
+    --font-sm: 14px; --font-base: 16px; --font-lg: 20px;
     --shadow: 0 1px 2px rgba(40, 55, 75, .05), 0 8px 24px rgba(40, 55, 75, .08);
     --serif: "Noto Serif TC", "Songti TC", serif;
     --sans: "Noto Sans TC", -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -247,6 +252,27 @@
   .notice span { flex: 1; }
   .notice #notice-go { border: 0; background: var(--line); color: var(--on-line); font-weight: 700; border-radius: 99px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
   .notice #notice-x { border: 0; background: transparent; color: var(--chrome-muted); font-size: 20px; width: 32px; cursor: pointer; }
+  /* Shared interaction states and comfortable touch targets. */
+  button, .btn, .back, .app-version summary { min-height: 44px; }
+  header.top .help { width: 44px; height: 44px; }
+  .btn.small { min-height: 44px; }
+  .field input:focus-visible, .field textarea:focus-visible,
+  .url-row input:focus-visible, .img-url:focus-visible {
+    outline: 3px solid var(--color-primary); outline-offset: 2px;
+  }
+  button:disabled { cursor: not-allowed; }
+  @media (hover: hover) {
+    .btn.send:not(:disabled):hover { background: var(--line-dark); }
+    .btn.plain:not(:disabled):hover { border-color: var(--color-primary); background: var(--sky); }
+    .btn.cancel:not(:disabled):hover { border-color: var(--color-danger); }
+  }
+  .btn:not(:disabled):active { transform: translateY(1px); }
+  @media (max-width: 480px) {
+    .dock .inner.two { grid-template-columns: 1fr; }
+    .dock .inner.two .btn { width: 100%; }
+    #app { padding-bottom: calc(168px + env(safe-area-inset-bottom)); }
+    .tone-head { gap: var(--space-2); flex-wrap: wrap; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .tour, .tour-hole, .tour-bubble, .toast { transition: none; }
     .loading .dot { animation: none; }
