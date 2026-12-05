@@ -375,9 +375,13 @@ Object.assign(I18N.en, {"installTitle": "Install Link Card", "installIntro": "Ad
 Object.assign(I18N.zh, {"missingUrl": "網址不完整", "missingHelp": "請回到 LINE 重新點一次圖卡上的按鈕。", "goSite": "前往網站", "copyUrl": "複製網址", "copiedUrl": "已複製網址", "mobileOs": "手機系統", "addIntro": "把這個網站加到手機主畫面，以後像 App 一樣一點就開。", "lineWarning": "現在是在 LINE 裏面開啟，沒辦法加到主畫面。請點右上角「⋯」，選「用預設瀏覽器開啟」，或按下面的「前往網站」。", "addGo": "按下面的「前往網站」", "addIosShare": "點畫面下方的「分享」（iPad 在右上角）", "addIosFind": "往下滑，點「加入主畫面」", "addIosFinish": "按右上角「新增」，主畫面就會出現圖示", "addIosTip": "建議用 Safari 開啟；Chrome 也可以，在網址列右邊的「分享」找「加入主畫面」。", "addAndroidPrompt": "如果網站跳出「安裝」提示，按「安裝」就完成了", "addAndroidMenu": "沒有跳出：點瀏覽器右上角的 ⋮", "addAndroidFinish": "選「加到主畫面」或「安裝應用程式」，再按「新增」"});
 Object.assign(I18N.en, {"missingUrl": "Incomplete website address", "missingHelp": "Return to LINE and select the button on the card again.", "goSite": "Go to website", "copyUrl": "Copy address", "copiedUrl": "Address copied", "mobileOs": "Mobile operating system", "addIntro": "Add this website to your Home Screen for quick access.", "lineWarning": "You cannot add the website to your Home Screen from LINE. Open the menu (⋯) and select Open in default browser, or select Go to website below.", "addGo": "Select Go to website below", "addIosShare": "Tap Share at the bottom of the screen (at the top right on iPad)", "addIosFind": "Scroll down and select Add to Home Screen", "addIosFinish": "Tap Add at the top right to add the icon", "addIosTip": "Safari is recommended. In Chrome, find Add to Home Screen under Share beside the address bar.", "addAndroidPrompt": "If prompted to install, select Install", "addAndroidMenu": "Otherwise, open the browser menu ⋮", "addAndroidFinish": "Select Add to Home Screen or Install app, then Add"});
 Object.assign(I18N.zh, { lineInstall: '📲 加到手機主畫面', lineShare: '轉傳給其他群組或朋友' });
+STATIC_EN['改善系統語言偵測'] = 'Improve system language detection';
 Object.assign(I18N.en, STATIC_EN, { lineInstall: 'Add to Home Screen', lineShare: 'Share card' });
-let lang = (() => { try { return localStorage.getItem('lang') || (/^en/i.test(navigator.language) ? 'en' : 'zh'); } catch (_) { return /^en/i.test(navigator.language) ? 'en' : 'zh'; } })();
-if (!I18N[lang]) lang = 'zh';
+const detectLanguage = () => {
+  const languages = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+  return languages.some(language => /^zh(?:-|$)/i.test(language)) ? 'zh' : 'en';
+};
+let lang = (() => { try { const saved = localStorage.getItem('lang'); return saved === 'zh' || saved === 'en' ? saved : detectLanguage(); } catch (_) { return detectLanguage(); } })();
 const t = key => I18N[lang][key] || I18N.zh[key] || key;
 const translateText = t;
 function translateError(message) {
@@ -408,6 +412,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 /* ================= 版本號與更新紀錄：每次改版都在最上面加一筆，APP_VERSION 跟著改 ================= */
 const CHANGELOG = [
+  ['1.9.1', '2026/12/06', '改善系統語言偵測'],
   ['1.9.0', '2026/12/02', '新增中英文介面與介面一致性改善'],
   ['1.8.1', '2026/12/01', '修正圖卡資料、圖片處理與轉傳提示'],
   ['1.8.0', '2026/11/26', '開啟更快：畫面先出來、登入和資料在背景載入；後端呼叫次數減少並加上快取；挑網頁圖片時預覽立刻顯示'],
