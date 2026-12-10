@@ -412,6 +412,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 /* ================= 版本號與更新紀錄：每次改版都在最上面加一筆，APP_VERSION 跟著改 ================= */
 const CHANGELOG = [
+  ['1.9.2', '2026/12/10', '加快開啟速度：網頁先用手機裡存的版本打開，有新版時提示更新'],
   ['1.9.1', '2026/12/06', '改善系統語言偵測'],
   ['1.9.0', '2026/12/02', '新增中英文介面與介面一致性改善'],
   ['1.8.1', '2026/12/01', '修正圖卡資料、圖片處理與轉傳提示'],
@@ -719,6 +720,24 @@ function installFlow() {
   };
   $('go-platform').onclick = () => { location.href = `${BASE}?pwa=1`; };
 }
+/* 網頁先用手機裡存的版本打開（比較快）；背景發現有新版時，畫面下方提示「有新版本・更新」 */
+(function () {
+  if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
+  const had = !!navigator.serviceWorker.controller; let shown = false;
+  const ask = () => {
+    if (shown || document.getElementById('upd-bar')) return; shown = true;
+    const en = /^en/i.test(document.documentElement.lang || '') || (/^en/i.test(navigator.language || '') && !/^zh/i.test(document.documentElement.lang || ''));
+    const bar = document.createElement('div');
+    bar.id = 'upd-bar'; bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);padding:8px 8px 8px 16px;border-radius:14px;background:#2F3343;color:#fff;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.25)';
+    bar.innerHTML = `<span>${en ? 'A new version is available' : '有新版本'}</span><button type="button" style="border:0;border-radius:10px;padding:8px 14px;background:#C49356;color:#fff;font-weight:700;font-size:15px">${en ? 'Update' : '更新'}</button><button type="button" aria-label="${en ? 'Close' : '關閉'}" style="border:0;background:none;color:#fff;font-size:20px;padding:4px 8px">×</button>`;
+    const [go, x] = bar.querySelectorAll('button');
+    go.onclick = () => location.reload(); x.onclick = () => bar.remove();
+    document.body.appendChild(bar);
+  };
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'page-updated') ask(); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) ask(); });
+})();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
