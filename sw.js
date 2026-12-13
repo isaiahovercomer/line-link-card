@@ -1,6 +1,6 @@
 // 安裝到手機桌面用的 Service Worker。
 // 網頁本身先用手機裡存的版本秒開，背景抓最新版（有新版會提示更新）；其他檔案先抓網路、離線才用存下來的。
-const CACHE = 'linkcard-v1.9.2';
+const CACHE = 'linkcard-v1.9.3';
 const ASSETS = ['./', './manifest.webmanifest', './icons/icon-192.png'];
 
 self.addEventListener('install', e => {

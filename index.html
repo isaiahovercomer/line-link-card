@@ -348,6 +348,7 @@ const STATIC_EN = {
   "我的個人資料": "My personal data",
   "發送到 LINE 群組": "Send to LINE group",
   "網頁圖卡": "Link Card",
+  "網頁總覽": "Website Overview",
   "例如：原文對照聖經": "e.g. Interlinear Bible",
   "例如：可以離線查原文，推薦給大家": "e.g. Look up the original text offline",
   "例如：感恩節愛筵": "e.g. Thanksgiving love feast",
@@ -376,6 +377,7 @@ Object.assign(I18N.zh, {"missingUrl": "網址不完整", "missingHelp": "請回�
 Object.assign(I18N.en, {"missingUrl": "Incomplete website address", "missingHelp": "Return to LINE and select the button on the card again.", "goSite": "Go to website", "copyUrl": "Copy address", "copiedUrl": "Address copied", "mobileOs": "Mobile operating system", "addIntro": "Add this website to your Home Screen for quick access.", "lineWarning": "You cannot add the website to your Home Screen from LINE. Open the menu (⋯) and select Open in default browser, or select Go to website below.", "addGo": "Select Go to website below", "addIosShare": "Tap Share at the bottom of the screen (at the top right on iPad)", "addIosFind": "Scroll down and select Add to Home Screen", "addIosFinish": "Tap Add at the top right to add the icon", "addIosTip": "Safari is recommended. In Chrome, find Add to Home Screen under Share beside the address bar.", "addAndroidPrompt": "If prompted to install, select Install", "addAndroidMenu": "Otherwise, open the browser menu ⋮", "addAndroidFinish": "Select Add to Home Screen or Install app, then Add"});
 Object.assign(I18N.zh, { lineInstall: '📲 加到手機主畫面', lineShare: '轉傳給其他群組或朋友' });
 STATIC_EN['改善系統語言偵測'] = 'Improve system language detection';
+STATIC_EN['頁尾加上「網頁總覽」連結'] = 'Add a Website Overview link to the footer';
 Object.assign(I18N.en, STATIC_EN, { lineInstall: 'Add to Home Screen', lineShare: 'Share card' });
 const detectLanguage = () => {
   const languages = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
@@ -412,6 +414,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 /* ================= 版本號與更新紀錄：每次改版都在最上面加一筆，APP_VERSION 跟著改 ================= */
 const CHANGELOG = [
+  ['1.9.3', '2026/12/13', '頁尾加上「網頁總覽」連結'],
   ['1.9.2', '2026/12/10', '加快開啟速度：網頁先用手機裡存的版本打開，有新版時提示更新'],
   ['1.9.1', '2026/12/06', '改善系統語言偵測'],
   ['1.9.0', '2026/12/02', '新增中英文介面與介面一致性改善'],
@@ -428,7 +431,7 @@ const CHANGELOG = [
   ['1.0.0', '2026/11/10', '正式上線'],
 ];
 const APP_VERSION = CHANGELOG[0][0];
-const versionFooter = () => `<details class="app-version"><summary>${t("網頁圖卡")} v${APP_VERSION}（${CHANGELOG[0][1]}）</summary>
+const versionFooter = () => `<details class="app-version"><summary>${t("網頁圖卡")} v${APP_VERSION}（${CHANGELOG[0][1]}） · <a href="https://isaiah-hub.pages.dev/" style="color:inherit;text-decoration:underline">${t("網頁總覽")}</a></summary>
   <ul>${CHANGELOG.map(([v, d, note]) => `<li><b>v${v}</b> <time>${d}</time><br>${esc(translateText(note))}</li>`).join('')}</ul></details>`;
 const view = html => { $app.innerHTML = html + versionFooter(); window.scrollTo(0, 0); };
 const loading = () => `<div class="loading" role="status"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
