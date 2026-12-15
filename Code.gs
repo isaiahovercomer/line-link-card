@@ -464,7 +464,7 @@ function cleanCard(c) {
   const title = String(c.title || '').trim().slice(0, 80);
   if (!title) throw new Error('請填標題');
   return {
-    title, url: cleanUrl(c.url), desc: String(c.desc || '').trim().slice(0, 300),
+    title, url: String(c.url || '').trim() ? cleanUrl(c.url) : '', desc: String(c.desc || '').trim().slice(0, 300),
     image: httpsOrEmpty(c.image), button: String(c.button || '').trim().slice(0, 20) || '開啟網頁',
     install: c.install !== false, external: c.external !== false,
     theme: THEMES.includes(c.theme) ? c.theme : 'classic', icon: httpsOrEmpty(c.icon),
@@ -475,7 +475,7 @@ function cleanCard(c) {
 /** 活動資訊：主題、時間、地點、費用、對象、聯絡人（都選填），加上圖片比例；存成 JSON */
 function cleanInfo(info, ratio) {
   info = info || {};
-  const lim = { topic: 60, place: 80, fee: 40, target: 40, contact: 60 };
+  const lim = { org: 30, topic: 60, slogan: 40, place: 80, fee: 40, target: 40, contact: 60, closing: 40 };
   const o = {};
   Object.keys(lim).forEach(k => { const v = String(info[k] || '').trim().slice(0, lim[k]); if (v) o[k] = v; });
   ['start', 'end'].forEach(k => { const v = String(info[k] || ''); if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v)) o[k] = v; });

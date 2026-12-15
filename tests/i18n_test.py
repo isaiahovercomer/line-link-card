@@ -51,7 +51,7 @@ with sync_playwright() as p:
     page.locator('#send').click()
     assert not re.search(r'[\u3400-\u9fff]', page.locator('#toast').inner_text()), page.locator('#toast').inner_text()
     page.locator('[data-k=title]').fill('Test event')
-    page.locator('[data-style=ticket]').click()
+    page.locator('[data-style=modern]').click()
     invite = page.locator('#invite-box').inner_text()
     assert not re.search(r'[\u3400-\u9fff]', invite), invite
     assert page.evaluate("buildFlex({title:'Test', url:'https://example.com', button:'Open website', install:true}).contents.footer.contents.every(x => x.action.label.length <= 20)")
