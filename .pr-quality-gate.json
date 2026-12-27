@@ -1,0 +1,104 @@
+{
+  "forbidden": {
+    "mediaMaxBytes": 5242880,
+    "mediaExtensions": [
+      ".mp3",
+      ".wav",
+      ".flac",
+      ".m4a",
+      ".aac",
+      ".ogg",
+      ".mp4",
+      ".mov",
+      ".mkv",
+      ".avi",
+      ".webm",
+      ".ttf",
+      ".otf",
+      ".woff",
+      ".woff2"
+    ],
+    "allowPaths": []
+  },
+  "bookroom": {
+    "extensions": [
+      ".md",
+      ".markdown",
+      ".txt",
+      ".html",
+      ".htm",
+      ".json"
+    ],
+    "skipScriptAndStyle": true,
+    "rules": [
+      {
+        "id": "li",
+        "from": "裡",
+        "to": "裏",
+        "severity": "error"
+      },
+      {
+        "id": "jiezhe",
+        "from": "藉着",
+        "to": "藉著",
+        "severity": "error"
+      },
+      {
+        "id": "shenme",
+        "from": "什麼",
+        "to": "甚麼",
+        "severity": "error"
+      }
+    ],
+    "allowPaths": [
+      ".pr-quality-gate.json",
+      "tools/pr-quality-gate/**"
+    ],
+    "allowWords": [],
+    "ignoreMarker": "bookroom-ignore"
+  },
+  "headers": {
+    "candidates": [
+      "_headers",
+      "public/_headers",
+      "web/_headers",
+      "dist/_headers",
+      "app/_headers"
+    ],
+    "required": {
+      "Content-Security-Policy": "error",
+      "X-Content-Type-Options": "warning",
+      "X-Frame-Options": "warning",
+      "Referrer-Policy": "warning"
+    },
+    "missingFile": "warning"
+  },
+  "assets": {
+    "severity": "warning",
+    "budgets": {
+      ".js": 307200,
+      ".mjs": 307200,
+      ".css": 102400,
+      ".png": 512000,
+      ".jpg": 512000,
+      ".jpeg": 512000,
+      ".bmp": 512000,
+      ".gif": 512000,
+      ".webp": 307200,
+      ".avif": 307200,
+      ".ttf": 1048576,
+      ".otf": 1048576,
+      ".woff": 1048576,
+      ".woff2": 524288
+    },
+    "ignorePaths": []
+  },
+  "mobile": {
+    "publicDir": ".",
+    "pages": [
+      "/"
+    ],
+    "width": 390,
+    "height": 844
+  }
+}
