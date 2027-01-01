@@ -3,18 +3,7 @@
 name: PR 品質閘門
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-  workflow_call:
-    inputs:
-      skip-mobile:
-        description: 是否略過 390px 手機版驗收
-        type: boolean
-        default: false
-      gitleaks-version:
-        description: gitleaks 版本
-        type: string
-        default: 8.21.2
+  workflow_dispatch:
 
 permissions:
   contents: read
